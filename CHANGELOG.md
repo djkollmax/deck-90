@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.10.41
+
+### Fixed
+- The double DIN's bottom row placed its words at fixed x's, so a long quality (FLAC 16/44.1) ran into LIVE. It's now
+  laid out from the words' measured widths, a little bigger (29 and 32 units): the temperature and the clock
+  right-aligned at the end, the rest from LOUD on, and RAND then LOUD left out when there's no room. Test in
+  radio.test.mjs.
+
 ## 7.10.40
 
 ### Fixed

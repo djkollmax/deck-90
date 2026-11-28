@@ -275,6 +275,14 @@ test('PWR held turns the stereo into the double DIN: its shape, its keys, its bi
   assert.match(v.clock, /^\d\d:\d\d$/);
   assert.match(v.line1, / - /, 'the song on the first line');
   assert.match(v.line2, /^Test FM/, 'the station under it');
+  // 7.10.41: the bottom row laid out from its words' widths: a long quality no longer runs into LIVE, nor into the clock
+  const row = await d.win.evaluate(() => {
+    stereoDisplay.setRadio({ ...stereoDisplay.state.radio, quality: 'FLAC 16/44.1', live: true });
+    return [...document.querySelectorAll('#stDisplay g[data-layer="footer"] text')].map(t => { const b = t.getBBox(); return { t: t.textContent, x0: b.x, x1: b.x + b.width }; });
+  });
+  const words = row.filter(w => w.t !== 'S-HDB').sort((a, b) => a.x0 - b.x0);
+  assert.ok(words.some(w => w.t === 'FLAC 16/44.1') && words.some(w => w.t === 'LIVE'), 'the quality and LIVE both shown: ' + JSON.stringify(words));
+  for (let i = 1; i < words.length; i++) assert.ok(words[i].x0 - words[i - 1].x1 >= 8, `${words[i - 1].t} and ${words[i].t} apart: ` + JSON.stringify(words));
   // its keys: a memory, the volume; the spectrum lights with the sound
   await d.click('.st-hot.dd[data-st="m2"]', 2500);
   assert.equal(await d.win.evaluate(() => radioMem.slot), 2);

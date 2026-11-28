@@ -1,5 +1,12 @@
 # Novedades
 
+## 7.10.41 — 2026-11-28
+
+### Arreglado
+- **Estéreo, doble DIN:** en la fila de abajo del display, una calidad larga como FLAC 16/44.1 ya no se pega con LIVE.
+  Las palabras se reparten según lo que mide cada una, con letras un poco más grandes y la hora y la temperatura a la
+  derecha. Si no entra todo, se va primero RAND y después LOUD.
+
 ## 7.10.40 — 2026-11-27
 
 ### Arreglado
