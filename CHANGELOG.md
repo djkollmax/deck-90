@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.10.43
+
+### Changed
+- The stereo's LOUD lights red while the DE-90 shapes the sound (on, and not flat), and takes the unlit colour
+  otherwise: `setLoud(on)` on both displays (the DP940's a marked patch, "loud"), driven by `stereoLoud()` in
+  stereoText. Test in eq.test.mjs, on both fronts.
+
 ## 7.10.42
 
 ### Fixed

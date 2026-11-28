@@ -96,6 +96,22 @@ test('the presets, the knob and a column touched on the display', async () => {
   assert.equal(s.gains[0], -12); assert.equal(s.face.preset, 'USER');
 });
 
+// 7.10.43
+test("the stereo's LOUD lights red with a curve on, and goes unlit on FLAT or off, on both fronts", async () => {
+  await d.win.evaluate(() => toggleStereo()); await d.wait(1500);
+  const loud = () => d.win.evaluate(() => { stereoText(true); const t = [...document.querySelectorAll('#stDisplay text')].find(x => x.textContent === 'LOUD'); return t && t.getAttribute('fill'); });
+  for (const front of ['dp940', 'ddin']) {
+    await d.win.evaluate(f => { if (stereoCfg.front !== f) stereoFrontNext(); }, front); await d.wait(1500);
+    await d.win.evaluate(() => eqPreset('ROCK')); await d.wait(200);
+    assert.equal(await loud(), '#ff1e1e', front + ': ROCK lights it');
+    await d.win.evaluate(() => eqPreset('FLAT')); await d.wait(200);
+    assert.equal(await loud(), '#809641', front + ': FLAT leaves it unlit');
+    await d.win.evaluate(() => { eqPreset('ROCK'); eqSetOn(false); }); await d.wait(200);
+    assert.equal(await loud(), '#809641', front + ': off leaves it unlit');
+  }
+  await d.win.evaluate(() => toggleStereo()); await d.wait(1000);
+});
+
 test('COLOR and DIMMER reach it, remembered after a restart, no errors', async () => {
   await d.win.evaluate(() => { jbCfg.dim = 2; unitColorApply(); });
   assert.equal(await d.win.evaluate(() => eqPanel.classList.contains('dim-low')), true);

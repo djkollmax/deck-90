@@ -279,10 +279,13 @@ function stereoContext() {
   return np && np.title ? np.title + (np.artist ? ' · ' + np.artist : '') : '';
 }
 const stereoPlaying = () => capture.running && (np ? npPlaying() : audible());
+// 7.10.43: the DE-90 shaping the sound (on, and not flat): the display's LOUD lights red
+const stereoLoud = () => !!(eqState && eqState.on && eqState.gains.some(g => g !== 0));
 function stereoText(force) {
   if (!stereoDisplay) return;
   let key;
   const dd = stereoDd();
+  if (typeof stereoDisplay.setLoud === 'function') stereoDisplay.setLoud(stereoLoud());   // 7.10.43: LOUD with the DE-90
   if (dd) { const t = new Date(); stereoDisplay.setClock(String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0')); stereoDisplay.setTemp(stereoTemp()); }
   const extra = stereoDispText();
   if (extra) {                                                 // DISP: the time, the temperature, BPM or loudness

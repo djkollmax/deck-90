@@ -1,5 +1,11 @@
 # Novedades
 
+## 7.10.43 — 2026-11-28
+
+### Cambiado
+- **Estéreo:** LOUD se prende en rojo cuando el ecualizador (DE-90) está prendido con una curva, y queda apagado en
+  FLAT o con el ecualizador apagado. En los dos frentes.
+
 ## 7.10.42 — 2026-11-28
 
 ### Arreglado
