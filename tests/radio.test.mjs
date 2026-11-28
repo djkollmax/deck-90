@@ -283,6 +283,16 @@ test('PWR held turns the stereo into the double DIN: its shape, its keys, its bi
   const words = row.filter(w => w.t !== 'S-HDB').sort((a, b) => a.x0 - b.x0);
   assert.ok(words.some(w => w.t === 'FLAC 16/44.1') && words.some(w => w.t === 'LIVE'), 'the quality and LIVE both shown: ' + JSON.stringify(words));
   for (let i = 1; i < words.length; i++) assert.ok(words[i].x0 - words[i - 1].x1 >= 8, `${words[i - 1].t} and ${words[i].t} apart: ` + JSON.stringify(words));
+  // 7.10.42: DISP on the temperature: the place and the sky in words, MAX and MIN under it (the displays have no arrows)
+  const t = await d.win.evaluate(() => {
+    wx = { temp: 31.1, max: 31.3, min: 21.1, code: 0, day: 1 }; wxAt = Date.now();
+    const place = clockCfg.place, disp = stereoCfg.disp; clockCfg.place = { ...(place || {}), name: 'Quilmes' }; stereoCfg.disp = 'temp';
+    stereoText(true);
+    const r = { big: stereoDisplay.state.radio.frequency, name: stereoDisplay.state.radio.name, line2: stereoDisplay.state.radio.line2 };
+    clockCfg.place = place; stereoCfg.disp = disp; stereoText(true);
+    return r;
+  });
+  assert.deepEqual(t, { big: '31°C', name: 'Quilmes · DESPEJADO', line2: 'MAX 31° · MIN 21°' });
   // its keys: a memory, the volume; the spectrum lights with the sound
   await d.click('.st-hot.dd[data-st="m2"]', 2500);
   assert.equal(await d.win.evaluate(() => radioMem.slot), 2);

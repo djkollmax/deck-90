@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.10.42
+
+### Fixed
+- The stereo's DISP on the temperature wrote the day's high and low with ↑ and ↓, which neither the DP940's 16-segment
+  font nor the double DIN's dot letters have (they came out as ?). Now `MAX 31° · MIN 21°`: on the double DIN's second
+  line, taking turns every 4 s with the place on the DP940's. The place is followed by the sky in words (`WX_TEXT`).
+  Test in radio.test.mjs.
+
 ## 7.10.41
 
 ### Fixed

@@ -1,5 +1,12 @@
 # Novedades
 
+## 7.10.42 — 2026-11-28
+
+### Arreglado
+- **Estéreo, DISP en TEMPERATURA:** la máxima y la mínima salían como "?31° ?21°", porque el display no tiene flechas.
+  Ahora dicen MAX 31° · MIN 21°: en el doble DIN en la línea de abajo, en el DP940 turnándose con el lugar. Al lado del
+  lugar aparece el clima en palabras (QUILMES · DESPEJADO).
+
 ## 7.10.41 — 2026-11-28
 
 ### Arreglado

@@ -258,11 +258,16 @@ function stereoInfo() {
   const tr = cdAudioTracks(), n = cdState.track || (tr[0] && tr[0].n) || 0, t = tr.find(x => x.n === n);
   return tr.length ? { number: n, length: t && t.len || 0, quality: cdQuality(), disc: true } : {};
 }
+const stereoWxRange = sep => wx && typeof wx.max === 'number' && typeof wx.min === 'number'
+  ? 'MAX ' + Math.round(wx.max) + '°' + sep + 'MIN ' + Math.round(wx.min) + '°' : '';
+const stereoWxLine2 = () => stereoCfg.disp === 'temp' && stereoTemp() ? stereoWxRange(' · ') : '';   // the double DIN's second line
 function stereoContext() {
   const d = stereoCfg.disp;
   if (d === 'temp' && stereoTemp() && typeof clockCfg === 'object' && clockCfg.place) {
-    const where = clockCfg.place.name + (wx && typeof wx.max === 'number' ? ' · ↑' + Math.round(wx.max) + '° ↓' + Math.round(wx.min) + '°' : '');
-    return where;
+    // 7.10.42: the place and the sky in words; the day's highest and lowest as MAX and MIN (the displays' letters have
+    // no arrows: ↑ ↓ came out as ?), on the double DIN's line under it, on the DP940's taking turns (4 s each)
+    const range = stereoDd() ? '' : stereoWxRange(' · ');
+    return range && Math.floor(Date.now() / 4000) % 2 ? range : [clockCfg.place.name, wx && WX_TEXT[wx.code] || ''].filter(Boolean).join(' · ');
   }
   if (stereoCfg.mode === 'radio') { const st = radioNow || radioMem[radioMem.band][(radioMem.slot || 1) - 1]; return st ? (st.freq ? radioMem.band + ' ' + st.freq + ' · ' : '') + st.name : radioMem.band; }
   if (stereoCfg.mode === 'music') { const m = musicNow(); return m ? m.name + (m.artist ? ' · ' + m.artist : '') : 'DM-90'; }
@@ -281,13 +286,13 @@ function stereoText(force) {
   if (dd) { const t = new Date(); stereoDisplay.setClock(String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0')); stereoDisplay.setTemp(stereoTemp()); }
   const extra = stereoDispText();
   if (extra) {                                                 // DISP: the time, the temperature, BPM or loudness
-    key = 'disp|' + stereoCfg.mode + '|' + extra + '|' + stereoContext() + '|' + radioPlaying() + '|' + JSON.stringify(stereoInfo());
+    key = 'disp|' + stereoCfg.mode + '|' + extra + '|' + stereoContext() + '|' + stereoWxLine2() + '|' + radioPlaying() + '|' + JSON.stringify(stereoInfo());
     if (key !== stereoShown || force) {
       stereoShown = key;
       if (stereoCfg.mode === 'radio') {                        // the radio keeps its own screen, the words in place of the dial
         stereoDisplay.setPlayback(false);
-        stereoDisplay.setRadio({ band: '', frequency: extra, preset: radioMem.slot || 1, live: radioPlaying(), name: stereoContext(), mono: radioMem.band === 'AM', local: stereoLocal(), quality: stereoInfo().quality || '' });
-      } else stereoDisplay.setTrack({ title: extra, artist: stereoContext(), playing: true, ...stereoInfo() });
+        stereoDisplay.setRadio({ band: '', frequency: extra, preset: radioMem.slot || 1, live: radioPlaying(), name: stereoContext(), line2: dd ? stereoWxLine2() : '', mono: radioMem.band === 'AM', local: stereoLocal(), quality: stereoInfo().quality || '' });
+      } else stereoDisplay.setTrack({ title: extra, artist: stereoContext(), ...(dd ? { album: stereoWxLine2() } : {}), playing: true, ...stereoInfo() });
     }
     stereoDisplay.setElapsed(stereoCfg.mode === 'cd' ? cdPosition() : stereoCfg.mode === 'music' ? musicAudio.currentTime || 0 : stereoCfg.mode === 'pc' && np ? npPosition() : 0);
     if (!(stereoLive())) stereoDisplay.setLevels(0, 0);
