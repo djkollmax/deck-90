@@ -761,6 +761,14 @@ ipcMain.handle('jf-read', (e, kind, id, query) => fromWin(e) ? jf().read(String(
 ipcMain.handle('jf-stream', (e, id, playable) => fromWin(e) ? jf().stream(String(id || ''), !!playable) : '');
 ipcMain.handle('jf-lists', (e, op, id, arg) => fromWin(e) ? jf().lists(String(op), id == null ? '' : String(id), arg) : null);   // 7.10.36
 ipcMain.handle('jf-cover', (e, id, albumId) => fromWin(e) ? jf().cover(String(id || ''), String(albumId || '')) : '');   // 7.10.17
+// 7.10.44: RIP, the DC-90's disc to FLAC (cdrip.js): where it may go, start, stop; how far it's got comes as 'cd-rip'
+let cdRip = null;
+const rip = () => cdRip || (cdRip = require('./cdrip').createCdRip({ app, log: mlog, jf,
+  send: s => { if (win && !win.isDestroyed()) win.webContents.send('cd-rip', s); } }));
+ipcMain.handle('cd-rip-places', (e, disc) => fromWin(e) ? rip().places(String(disc || '').slice(0, 64)) : null);
+ipcMain.handle('cd-rip', (e, o) => fromWin(e) && o && typeof o === 'object' ? rip().start({ path: String(o.path || ''), drive: String(o.drive || '').slice(0, 3), names: o.names }) : null);
+ipcMain.handle('cd-rip-stop', e => fromWin(e) ? rip().stop() : false);
+ipcMain.handle('cd-rip-show', (e, dir) => { if (fromWin(e) && dir && fs.existsSync(String(dir))) shell.openPath(String(dir)); return true; });
 // 7.10.24: the DM-90's PC and USB sources (localmusic.js): the person's folders and the pendrives plugged in
 let localMusic = null;
 const lm = () => localMusic || (localMusic = global.localMusic = require('./localmusic').createLocalMusic({ dir: app.getPath('userData'), log: mlog,

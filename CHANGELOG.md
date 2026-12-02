@@ -1,5 +1,20 @@
 # Changelog
 
+## 7.10.44
+
+### Added
+- RIP on the DC-90: the audio CD to FLAC, as Deck 90 for Android's RIP. It asks where to (the Jellyfin music
+  libraries' folders this PC can write to, from `/Library/VirtualFolders`, or the Desktop), stops the disc and copies it
+  in a worker thread (`electron/ripworker.js`, started by `electron/cdrip.js`): the drive read as it is through
+  `electron/cdraw.ps1` (DeviceIoControl: the TOC, IOCTL_CDROM_RAW_READ with retries then sector by sector, the speed,
+  the drive's name); the read offset from AccurateRip's frame-450 checksums (`electron/accuraterip.js`), kept per disc,
+  the drive's own once two discs agree; each track's v1/v2 checksums checked, a mismatch read again at 4×; FLAC written
+  by `electron/flac.js` with Vorbis comments and the Cover Art Archive's big front cover; `Deck 90 - ripeo.txt` beside
+  them. Ending in Jellyfin's folder, `/Library/Refresh`. The display shows the song, the percentage and where; RIP again
+  cancels; a disc ripped before is said. The transport keys are narrower for the new key (a marked patch of
+  dc90-cd.js, `setRip`). Test in rip.test.mjs (a pretend drive 667 samples late and a pretend AccurateRip: the files'
+  MD5 is the disc's sound); the reader compiles in CI's Windows job (`scripts/test-cdraw.ps1`).
+
 ## 7.10.43
 
 ### Changed

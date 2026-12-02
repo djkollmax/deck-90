@@ -76,6 +76,9 @@ jobs:
       - name: The now-playing bridge (Windows PowerShell 5.1, as Deck 90 runs it)
         shell: powershell
         run: .\scripts\test-media.ps1
+      - name: RIP's raw CD reader (compiles, and a missing drive is an error)
+        shell: powershell
+        run: .\scripts\test-cdraw.ps1
 
       - name: Build the Windows program
         run: node scripts/package.mjs win32

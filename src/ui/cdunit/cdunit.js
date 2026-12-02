@@ -7,6 +7,7 @@
 //    POWER          on: reads the drive and plays the disc; off: stops it (the PC's player picks up again)
 //    OPEN / CLOSE   opens the real tray; again closes it and reads the disc
 //    ▶  ❚❚  ■       play, pause, stop          |◀◀ ▶▶|   track before / after (around the disc's ends)
+//    RIP            the disc to FLAC, in Jellyfin's music folder or on the Desktop (7.10.44, rip.js)
 //  The CD and the radio are one at a time: playing one turns the other off.
 // ═══════════════════════════════════════════════════════════
 let cdUnitCfg = { show: true };
@@ -98,6 +99,8 @@ function cdUnitSync() {
   }
   const r = { title: line.title, artist: line.artist, track, totalTracks: total, elapsed: Math.floor(elapsed), duration: Math.round(duration), playing, paused: !playing && paused,
     quality: cdUnitPower ? cdQuality() : '' };   // 7.9.22: CD 16/44, FLAC 24/96, MP3 320
+  const rip = typeof ripLine === 'function' && cdUnitPower ? ripLine() : null;   // 7.10.44: RIP copying the disc (rip.js)
+  if (rip) Object.assign(r, { elapsed: 0, duration: 0, playing: false, paused: false }, rip);
   cdUnitPanel.classList.toggle('idle', cdUnitPower && !cdPlaying() && radioPlaying());   // 7.9.15: on, the radio playing
   const key = JSON.stringify(r) + cdUnitPower;
   if (key === cdUnitShownKey) return;
@@ -176,6 +179,9 @@ function cdUnitKey(k, { hold } = {}) {
     if (k !== 'eject') { cdUnitOn(true, true); return; }              // any key wakes it and plays the disc that's in
     cdUnitPower = true; cdUnit.setPower(true);                  // OPEN / CLOSE wakes it with the tray open
   }
+  // 7.10.44: RIP, the disc to FLAC (rip.js); while it copies, the drive is RIP's: RIP again cancels
+  if (k === 'rip') return ripKey();
+  if (ripState.busy && k !== 'repeat' && k !== 'shuffle') { toast('RIP · <span>copiando el disco</span>: RIP de nuevo lo cancela', 2200); return; }
   if (k === 'repeat' || k === 'shuffle') {                     // 7.9.14: the play modes
     if (k === 'repeat') cdModes.repeat = { off: 'all', all: 'one', one: 'off' }[cdModes.repeat];
     else { cdModes.shuffle = !cdModes.shuffle; if (cdModes.shuffle) cdShuffleStart(); }

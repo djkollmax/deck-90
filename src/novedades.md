@@ -1,5 +1,14 @@
 # Novedades
 
+## 7.10.44 — 2026-12-01
+
+### Nuevo
+- **DC-90, RIP:** copia el CD a FLAC, como en Deck 90 para Android. Te pregunta adónde: a la carpeta de música de
+  Jellyfin (si esta PC la ve y tu usuario es administrador del servidor) o al Escritorio. Lee el disco tal cual, corrige
+  el offset de la lectora y lo verifica con AccurateRip; un tema que no coincide se lee otra vez más despacio. Quedan en
+  Artista / Año - Disco, con los nombres, la tapa grande y un registro del ripeo. Si fue a Jellyfin, el disco aparece
+  solo en el DM-90. El display muestra el tema y el porcentaje; RIP de nuevo lo cancela. Solo en Windows.
+
 ## 7.10.43 — 2026-11-28
 
 ### Cambiado

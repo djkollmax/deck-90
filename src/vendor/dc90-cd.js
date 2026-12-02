@@ -16,6 +16,7 @@
  * --drawer-top,--drawer-bottom,--drawer-label. Inherited from the container.
  * Master viewBox1200x280. VFD1130x104; drawer front1120px=93.3% of rack width.
  *
+ * Deck 90 7.10.44: a RIP key between SHUFFLE and OPEN / CLOSE (the transport keys narrower), its lamp by setRip().
  * Deck 90 7.9.14: REPEAT and SHUFFLE keys (OPEN / CLOSE narrower) and their lamps under the meters, setModes(). 7.9.13: meters end yellow/red; setTimeMode(remain). 7.9.10: Damián's DC-90 revision 3 (the big display); src/ui/cdunit/cdunit.js drives it with the PC's drive.
  * One change: a long title scrolls even when Windows says "reduced motion" (animations off).
  * Deck 90 7.10.9: bigger key letters fitted to each key (keyFont); accented capitals full height, the accent above
@@ -172,14 +173,15 @@ const LAYOUT = Object.freeze({
   powerLed:{x:125,y:248,r:2.2},
   buttons:{
     power:{x:35,y:232,width:80,height:32},
-    prev:{x:145,y:233,width:140,height:29},
-    play:{x:298,y:233,width:160,height:29},
-    pause:{x:471,y:233,width:140,height:29},
-    stop:{x:624,y:233,width:140,height:29},
-    next:{x:777,y:233,width:140,height:29},
-    repeat:{x:930,y:233,width:62,height:29},   // Deck 90 7.9.14: REPEAT and SHUFFLE, OPEN / CLOSE narrower
-    shuffle:{x:1000,y:233,width:62,height:29},
-    eject:{x:1072,y:233,width:83,height:29},
+    prev:{x:145,y:233,width:120,height:29},   // Deck 90 7.10.44: the transport keys narrower, for RIP
+    play:{x:278,y:233,width:140,height:29},
+    pause:{x:431,y:233,width:120,height:29},
+    stop:{x:564,y:233,width:120,height:29},
+    next:{x:697,y:233,width:120,height:29},
+    repeat:{x:830,y:233,width:70,height:29},   // Deck 90 7.9.14: REPEAT and SHUFFLE, OPEN / CLOSE narrower
+    shuffle:{x:908,y:233,width:70,height:29},
+    rip:{x:986,y:233,width:60,height:29},   // Deck 90 7.10.44: RIP, the disc to FLAC
+    eject:{x:1054,y:233,width:101,height:29},
   },
 });
 // Deck 90 7.10.9: bigger key letters, as big as the key lets them be (Arial bold capitals ≈ 0.7 em wide each)
@@ -377,6 +379,8 @@ class Deck90CD {
   setTimeMode(mode){this._assertAlive();this._remain=mode==='remain';this._cache.time=null;this._renderTrack();return this;}
   /** Deck 90 7.9.14: the play modes for the lamps and keys: repeat 'off' | 'all' | 'one', shuffle true/false. */
   setModes({repeat='off',shuffle=false}={}){this._assertAlive();this._modes={repeat:['all','one'].includes(repeat)?repeat:'off',shuffle:Boolean(shuffle)};this._paintModes();this._updateLeds();return this;}
+  /** Deck 90 7.10.44: RIP's lamp, lit while the disc is being copied. */
+  setRip(on){this._assertAlive();this._rip=Boolean(on);this._updateLeds();return this;}
   _paintModes(){const m=this._modes||{repeat:'off',shuffle:false};if(!this._modeLamps)return;const lit={repeat:m.repeat!=='off',one:m.repeat==='one',shuffle:m.shuffle};for(const[key,group]of Object.entries(this._modeLamps))for(const dot of group.children)dot.setAttribute('fill',lit[key]?LIT:DIM);}
   setLevels(left,right){this._assertAlive();this._state.levels={left:clamp(left),right:clamp(right)};this._paintLevels();return this;}
   setDrawer(open){
@@ -425,12 +429,12 @@ class Deck90CD {
     this._levelNodes={};for(const[channel,letter,y]of [['left','L',86],['right','R',108]]){const g=node('g',{'data-role':channel==='left'?'level-l':'level-r'});g.append(this._dots(letter,925,y-1,1.1));this._levelNodes[channel]=[];for(let i=0;i<24;i++){const segment=node('rect',{x:943+i*8,y,width:6,height:7,rx:.6,fill:METER_DIM(i),'data-index':i});g.append(segment);this._levelNodes[channel].push(segment);}this._display.append(g);}
   }
   _buildControls(){
-    this._buttons={};const labels={power:'POWER',prev:'PREVIOUS',play:'PLAY',pause:'PAUSE',stop:'STOP',next:'NEXT',eject:'OPEN / CLOSE',repeat:'REPEAT: todo el disco, un tema o apagado',shuffle:'SHUFFLE: orden al azar'};
+    this._buttons={};const labels={power:'POWER',prev:'PREVIOUS',play:'PLAY',pause:'PAUSE',stop:'STOP',next:'NEXT',eject:'OPEN / CLOSE',repeat:'REPEAT: todo el disco, un tema o apagado',shuffle:'SHUFFLE: orden al azar',rip:'RIP: el CD a FLAC'};
     for(const[key,box]of Object.entries(LAYOUT.buttons)){
       const group=node('g',{'data-key':key,role:'button',tabindex:0,'aria-label':labels[key],'aria-pressed':'false'});group.style.cursor='pointer';group.style.outline='none';
       const face=node('rect',{x:box.x,y:box.y,width:box.width,height:box.height,rx:2.5,fill:`url(#${this.prefix}-key)`,stroke:'var(--edge,var(--_d90-edge))','stroke-width':.9});
       group.append(node('rect',{x:box.x,y:box.y+1.8,width:box.width,height:box.height,rx:2.5,fill:'#080e0a',opacity:.75}),face,node('path',{d:`M${box.x+3} ${box.y+1.3}H${box.x+box.width-3}`,stroke:'#fff','stroke-opacity':.35,'stroke-width':.7}));
-      if(key==='power'||key==='repeat'||key==='shuffle'){const size=keyFont(key,box.width,key==='power'?12:10.5);/* Deck 90 7.10.9 */const text=node('text',{x:box.x+box.width/2,y:box.y+box.height/2+size*.36,'text-anchor':'middle','font-family':'Arial,Helvetica,sans-serif','font-size':size,'font-weight':700,'letter-spacing':.7,fill:'var(--key-label,var(--_d90-key-label,#d2d7d5))'});text.textContent=key.toUpperCase();group.append(text);}
+      if(key==='power'||key==='repeat'||key==='shuffle'||key==='rip'){const size=keyFont(key,box.width,key==='power'?12:10.5);/* Deck 90 7.10.9 */const text=node('text',{x:box.x+box.width/2,y:box.y+box.height/2+size*.36,'text-anchor':'middle','font-family':'Arial,Helvetica,sans-serif','font-size':size,'font-weight':700,'letter-spacing':.7,fill:'var(--key-label,var(--_d90-key-label,#d2d7d5))'});text.textContent=key.toUpperCase();group.append(text);}
       else group.append(this._icon(key,box.x+box.width/2,box.y+box.height/2));
       const led=node('rect',{x:box.x+7,y:box.y+box.height-3.6,width:box.width-14,height:1.2,fill:DIM,opacity:.25});group.append(led);
       this._buttons[key]={group,face,led,icon:group.querySelector('[data-role="transport-icon"]'),pressed:false,hover:false,focused:false};this.svg.append(group);
@@ -466,7 +470,7 @@ class Deck90CD {
     this._openStatus.setAttribute('opacity',open?'1':'0');this._progress.setAttribute('width',String(t.duration>0?503*clamp(t.elapsed/t.duration):0));this._cache.open=open;
     this.svg.setAttribute('aria-label',`DECK 90 DC-90. ${open?'Bandeja abierta.':`Pista ${t.track}. ${t.title}. ${t.artist}. ${t.playing?'Reproduciendo':t.paused?'Pausa':'Detenido'}.`}`);this._updateLeds();
   }
-  _updateLeds(){const t=this._state.track;for(const[key,b]of Object.entries(this._buttons)){const active=this._state.powered&&(key==='power'||key==='play'&&t.playing||key==='pause'&&t.paused||key==='eject'&&this._state.drawerOpen||key==='repeat'&&this._modes&&this._modes.repeat!=='off'||key==='shuffle'&&this._modes&&this._modes.shuffle);b.led.setAttribute('fill',active?LIT:DIM);b.led.setAttribute('opacity',active?'.9':'.22');b.group.setAttribute('aria-pressed',String(active));if(b.icon)b.icon.setAttribute('fill',active?LIT:'var(--key-label,var(--_d90-key-label,#d2d7d5))');}}
+  _updateLeds(){const t=this._state.track;for(const[key,b]of Object.entries(this._buttons)){const active=this._state.powered&&(key==='power'||key==='play'&&t.playing||key==='pause'&&t.paused||key==='eject'&&this._state.drawerOpen||key==='repeat'&&this._modes&&this._modes.repeat!=='off'||key==='shuffle'&&this._modes&&this._modes.shuffle||key==='rip'&&this._rip);b.led.setAttribute('fill',active?LIT:DIM);b.led.setAttribute('opacity',active?'.9':'.22');b.group.setAttribute('aria-pressed',String(active));if(b.icon)b.icon.setAttribute('fill',active?LIT:'var(--key-label,var(--_d90-key-label,#d2d7d5))');}}
   _paintLevels(){for(const channel of ['left','right']){const count=this._state.powered&&!this._state.drawerOpen&&this._state.track.playing?Math.round(this._state.levels[channel]*24):0;if(count===this._meterCounts[channel])continue;for(let i=0;i<24;i++)this._levelNodes[channel][i].setAttribute('fill',i<count?METER_LIT(i):METER_DIM(i));this._meterCounts[channel]=count;}}
   _paintDrawer(){const travel=LAYOUT.drawer.openTravel*this._drawerPosition;this._drawer.setAttribute('transform',`translate(0 ${travel===0?'0':travel.toFixed(3)})`);this._opening.setAttribute('height',String(Math.max(0,travel+1)));}
   _schedule(){if(!this._destroyed&&this._frame===null)this._frame=requestAnimationFrame(time=>this._tick(time));}

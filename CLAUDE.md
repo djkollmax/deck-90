@@ -21,7 +21,8 @@ wants it done then (see Shared names).
   (MusicBrainz), `jellyfin.js` (the DM-90's Jellyfin server: sign-in, the music library, a song's stream),
   `localmusic.js` (the DM-90's PC and USB sources: folders, drives plugged in, answering as Jellyfin does) with `tags.js`
   (a music file's tags from its headers),
-  `audiofile.js` (a data CD file's rate and bits), `remote.js` (the phone), `updater.js`, `tracklog.js`,
+  `audiofile.js` (a data CD file's rate and bits), `cdrip.js` (the DC-90's RIP: where to, and `ripworker.js`, its
+  thread, reading the drive through `cdraw.ps1`, checking with `accuraterip.js`, writing with `flac.js`), `remote.js` (the phone), `updater.js`, `tracklog.js`,
   `jsonfile.js` (its settings files, written whole).
 - `src/core/`: what works with no screen. `events.js` is the hub (`deck.on`, `deck.emit`, `deck.notice` for a
   line to the person); `radio.js` (memories, tuning through the proxy, the song and quality, SCAN) and `cd.js`
@@ -41,7 +42,7 @@ wants it done then (see Shared names).
     tape style), `header/` (now playing, clock and weather; `nowplaying.js` also keeps Deck 90's own sources, `npSource`: the DM-90, the DC-90 and the radio register there, and the one playing gets the header, the history, the deck's keys and the media keys), `mini/` (the strip), `stereo/` (the car stereo
     window; `stereo-face.css` is shared with the phone; `ddin-display.js` the double DIN's display, Deck 90's own, on the
     DP940's calls), `tuner/` (the DT-90; `units.css` styles it and the
-    DC-90), `cdunit/` (the DC-90), `jukebox/` (the DM-90: `dm90.js` its faceplate, Deck 90's own in the units'
+    DC-90), `cdunit/` (the DC-90; `rip.js` its RIP), `jukebox/` (the DM-90: `dm90.js` its faceplate, Deck 90's own in the units'
     style, `jukebox.js` its lists and keys, `dot-glyphs.js` the units' 5×7 letters, shared with the stereo and the Android app), `volume/` (the DV-90: `dv90.js` its faceplate, `volume.js` Windows' volume
     through the bridge's `vol-*` commands), `eq/` (the DE-90: `de90.js` its faceplate on dv90.js's kit, `eq.js` its
     keys). `app/saved.js` keeps the songs saved with G; `app/lastfm.js` scrobbles.

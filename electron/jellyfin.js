@@ -177,6 +177,27 @@ function createJellyfin({ net, dir, log, version, seal }) {
       return playable ? base + '/stream?static=true&ApiKey=' + cfg.token
         : base + '/stream.flac?AudioCodec=flac&ApiKey=' + cfg.token;
     },
+    // 7.10.44, RIP: the music libraries' folders this computer can write to (Jellyfin on this PC, or its folders
+    // shared on the network); Jellyfin shows them only to an administrator, else none
+    async musicFolders() {
+      if (!cfg.token || !cfg.user) return [];
+      try {
+        const v = await call('GET', '/Library/VirtualFolders', null, null, cfg.token, 10000);
+        const out = [];
+        for (const f of Array.isArray(v) ? v : []) {
+          if (f.CollectionType !== 'music') continue;
+          for (const p of f.Locations || []) {
+            try { if (fs.statSync(p).isDirectory()) { fs.accessSync(p, fs.constants.W_OK); out.push({ name: f.Name, path: p }); } } catch (_) {}
+          }
+        }
+        return out;
+      } catch (e) { log('jellyfin: music folders: ' + e.message); return []; }
+    },
+    // and the library looked over again, so a disc just ripped shows up in the DM-90
+    async refresh() {
+      if (!cfg.token) return false;
+      try { await call('POST', '/Library/Refresh', null, null, cfg.token, 10000); return true; } catch (e) { log('jellyfin: refresh: ' + e.message); return false; }
+    },
   };
 }
 

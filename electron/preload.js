@@ -97,6 +97,12 @@ contextBridge.exposeInMainWorld('cdrom', {
   names: info => ipcRenderer.invoke('cd-names', info),   // 7.9.5: the disc's album and songs (MusicBrainz)
   cover: release => ipcRenderer.invoke('cd-cover', String(release || '')),   // 7.10.17: its front cover
   fileInfo: f => ipcRenderer.invoke('cd-file-info', String(f).slice(0, 1024)),   // 7.9.22: a file's size, rate and bits
+  // 7.10.44: RIP, the disc to FLAC: where it may go, start, stop, how far it's got
+  ripPlaces: disc => ipcRenderer.invoke('cd-rip-places', String(disc || '')),
+  rip: o => ipcRenderer.invoke('cd-rip', o),
+  ripStop: () => ipcRenderer.invoke('cd-rip-stop'),
+  ripShow: dir => ipcRenderer.invoke('cd-rip-show', String(dir || '')),
+  onRip: cb => ipcRenderer.on('cd-rip', (e, s) => cb(s)),
 });
 // the stereo's internet radio: stations by name, and the most heard in Argentina
 contextBridge.exposeInMainWorld('radio', {

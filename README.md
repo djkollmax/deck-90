@@ -91,6 +91,8 @@ Debajo de los medidores se suman unidades con el mismo frente, para escuchar y n
 
 **VER → CD** (o la tecla `0`) muestra el DC-90, una unidad de CD con cajón ancho y display VFD, debajo del sintonizador. Toca la lectora de CD/DVD de la PC (también una externa por USB): **POWER** lee el disco y lo arranca, **▶ ❚❚ ■** y **|◀◀ ▶▶|**, y **OPEN / CLOSE** abre y cierra la bandeja de verdad. Un CD de audio suena desde la lectora; un disco con MP3 reproduce sus archivos. El CD y la radio se turnan.
 
+**RIP** copia el CD de audio a FLAC (en Windows). Pregunta adónde: a la carpeta de música de tu Jellyfin (si esta PC la ve y tu usuario es administrador del servidor) o al Escritorio. Lee el disco tal cual, con el offset de la lectora corregido, y lo verifica con [AccurateRip](http://www.accuraterip.com), como EAC o dBpoweramp: un tema que no coincide se vuelve a leer más despacio. Quedan los temas en `Artista / Año - Disco / 01 - Tema.flac` con los nombres de MusicBrainz y la tapa grande adentro, más `Deck 90 - ripeo.txt` con el resultado de cada tema. Si fue a Jellyfin, el servidor vuelve a mirar la biblioteca y el disco aparece en el DM-90. Mientras copia, el display muestra el tema y el porcentaje; **RIP** de nuevo lo cancela.
+
 ### Tu música en el rack: Jellyfin, la PC y el pendrive
 
 **VER → MÚSICA** (o la tecla `J`) muestra el DM-90, una unidad doble con el mismo frente que el sintonizador y la compactera. **SOURCE** elige de dónde sale la música, y el display muestra cuál está prendida:
