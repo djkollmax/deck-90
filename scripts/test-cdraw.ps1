@@ -15,3 +15,4 @@ Write-Host "ok   its C# part compiles"
 $out = 'quit' | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $file -Drive 'Q:'
 if ($out -notmatch '"error"') { Write-Host "FAIL a missing drive said: $out"; exit 1 }
 Write-Host "ok   a missing drive: $out"
+exit 0                                            # (the reader itself ended with 1, as it should)

@@ -14,6 +14,8 @@ param([string]$Drive = '')
 $ErrorActionPreference = 'Stop'
 function Say($s) { [Console]::Out.WriteLine($s); [Console]::Out.Flush() }
 function Err($m) { Say ('{"error":' + (ConvertTo-Json ([string]$m)) + '}') }
+# the C# part's own message, not PowerShell's "Exception calling …" around it
+function Why($e) { $x = $e.Exception; while ($x.InnerException) { $x = $x.InnerException }; return $x.Message }
 
 $code = @'
 using System;
@@ -108,9 +110,9 @@ public static class Deck90Raw {
   }
 }
 '@
-try { Add-Type -TypeDefinition $code } catch { Err $_.Exception.Message; exit 1 }
+try { Add-Type -TypeDefinition $code } catch { Err (Why $_); exit 1 }
 if ($Drive -eq 'check') { Say '{"ready":1,"check":1}'; exit 0 }
-try { [Deck90Raw]::Open($Drive); Say '{"ready":1}' } catch { Err $_.Exception.Message; exit 1 }
+try { [Deck90Raw]::Open($Drive); Say '{"ready":1}' } catch { Err (Why $_); exit 1 }
 while ($true) {
   $line = [Console]::In.ReadLine()
   if ($null -eq $line -or $line -eq 'quit') { break }
@@ -123,6 +125,6 @@ while ($true) {
       'read'  { $bad = [Deck90Raw]::Read([long]$p[1], [int]$p[2], $p[3]); Say ('{"ok":1,"bad":' + $bad + '}') }
       default { Err ('unknown: ' + $p[0]) }
     }
-  } catch { Err $_.Exception.Message }
+  } catch { Err (Why $_) }
 }
 [Deck90Raw]::Close()
