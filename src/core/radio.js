@@ -296,16 +296,29 @@ async function radioTune(st, label, retry, again) {
 // 7.9.21: what's wrong with the station, for the displays: 'lost' (it doesn't answer, or there's no internet: SIN
 // SEÑAL) or 'retry' (its sound dropped while playing and it's being tuned again: RECONECTANDO, every 10 s for a minute)
 let radioTrouble = '', radioAired = 0, radioRetries = 0, radioRetryTimer = 0, radioWaitTimer = 0;
+// 7.10.45: tried again 2, 4, 8, 15 and 30 s apart, then every minute for half an hour, as Deck 90 for Android (six tries
+// 10 s apart were the end of the radio when the router took longer than a minute to come back)
+const RADIO_WAITS = [2000, 4000, 8000, 15000, 30000, 60000], RADIO_MAX_TRIES = RADIO_WAITS.length + 30;
+let radioLostAt = 0;
 function radioFailed(st, t, again, notice) {
   if (t === radioTry) radioTuning = 0;
-  if (again && ++radioRetries < 6) {
+  if (again && ++radioRetries < RADIO_MAX_TRIES) {
     radioTrouble = 'retry'; deck.emit('radio');
-    radioRetryTimer = setTimeout(() => { if (t === radioTry && radioNow === st) radioTune(st, '', false, true); }, 10000);
+    radioRetryTimer = setTimeout(() => { if (t === radioTry && radioNow === st) radioTune(st, '', false, true); }, RADIO_WAITS[Math.min(radioRetries - 1, RADIO_WAITS.length - 1)]);
     return;
   }
-  radioTrouble = 'lost'; deck.emit('radio');
+  radioTrouble = 'lost'; radioLostAt = Date.now(); deck.emit('radio');
   deck.notice(notice, 3200);
 }
+// 7.10.45: the PC's internet back: a station waiting to be tried again is tried now, and one that couldn't start in the
+// last half hour (no internet when it was chosen) starts by itself
+window.addEventListener('online', () => {
+  const st = radioNow;
+  if (!st || !(radioTrouble === 'retry' || (radioTrouble === 'lost' && Date.now() - radioLostAt < 30 * 60000))) return;
+  radioLog('the internet is back: tuning ' + st.name + ' again');
+  clearTimeout(radioRetryTimer); radioTrouble = 'retry'; deck.emit('radio');
+  radioTune(st, '', false, true);
+});
 // the sound of a station that was on the air stopped by itself (the stream ended or broke, or it waited 10 s for data)
 function radioDropped(why) {
   if (!radioAired || radioAired !== radioTry || !radioNow) return;

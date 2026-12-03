@@ -10,8 +10,8 @@
 //    dm.setSource(active, have)   7.10.24: SERVER, PC or USB lit on the display (active: 'server' | 'pc' | 'usb'; have:
 //      { server, pc, usb } the ones there are, a little brighter than the rest)
 //    dm.setCover(url)   7.10.25: the album's cover in the display's own dots (7.10.27: 40 × 40, four brightnesses), at the left of the title ('' none)
-//      keyRoom: height added under the keys (7.10.46), for a page that lays them out bigger (dm.keysArea() says where)
-//      rowScale: the list's rows and letters 1 to 2.5 times bigger (7.10.47; dm.cols() and dm.rowHeight() say how many fit)
+//      keyRoom: height added under the keys (7.10.45), for a page that lays them out bigger (dm.keysArea() says where)
+//      rowScale: the list's rows and letters 1 to 2.5 times bigger (7.10.45; dm.cols() and dm.rowHeight() say how many fit)
 //    dm.setTrackWord(word)   7.10.45: the word over the track's digits (TRACK by default)
 //    dm.setModes({ repeat, shuffle }); dm.setView(key); dm.setLevels(l, r); dm.setPower(on); dm.setTheme(t); dm.setDimmer(0–2)
 //    dm.onKey((key, { hold, index, double, delta, fraction }) => …)   keys: the ids in LAYOUT.keys, 'row' (a list
@@ -129,7 +129,7 @@ function grainMarkup(label) {
 function buildFaceplate(p, extra = 0, room = 0) {
   const label = css('label', '#313332'), dim = css('label-dim', '#666c68'), edge = css('edge', '#838d86');
   const top = 'var(--face-top,var(--face,var(--_d90-face-top,#deded8)))', face = css('face', '#bfc3bc'), bottom = 'var(--face-bottom,var(--face,var(--_d90-face-bottom,#8e968e)))';
-  const H = 560 + extra + room, DY = 36, DH = 386 + extra;   // 7.10.46: + room under the keys, for bigger ones   // 7.10.45: taller by `extra` for more rows (the list grows)
+  const H = 560 + extra + room, DY = 36, DH = 386 + extra;   // 7.10.45: + room under the keys, for bigger ones   // 7.10.45: taller by `extra` for more rows (the list grows)
   return `<defs>
     <linearGradient id="${p}-chassis-metal" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#626a64"/><stop offset=".009" stop-color="#232a25"/><stop offset=".04" stop-color="#151b17"/>
@@ -219,11 +219,11 @@ class Deck90Music {
     this._callbacks = new Set(); this._presses = new Map(); this._listeners = []; this._cache = {}; this._meterCounts = { left: -1, right: -1 };
     this._frame = null; this._remain = true; this._knobAngle = 0;
     // 7.10.45: rows: the list's rows (10 to 40); past 10 the unit is taller, its keys and knob lower
-    // 7.10.47: rowScale: the list's letters and rows that many times bigger (1 to 2.5), for a screen read from afar
+    // 7.10.45: rowScale: the list's letters and rows that many times bigger (1 to 2.5), for a screen read from afar
     this._scale = Math.max(1, Math.min(2.5, Number(rowScale) || 1)); this._rh = ROW_H * this._scale; this._p = PITCH * this._scale;
     this._rows = Math.max(Math.ceil(ROWS / this._scale), Math.min(40, Math.trunc(Number(rows)) || ROWS));
     this._extra = Math.max(0, this._rows * this._rh - ROWS * ROW_H);
-    this._room = Math.max(0, Math.min(400, Number(keyRoom) || 0)); this._h = 560 + this._extra + this._room;   // 7.10.46: keyRoom: height added under the keys (the phone app lays them out bigger)
+    this._room = Math.max(0, Math.min(400, Number(keyRoom) || 0)); this._h = 560 + this._extra + this._room;   // 7.10.45: keyRoom: height added under the keys (the phone app lays them out bigger)
     this.svg = node('svg', { xmlns: SVG_NS, viewBox: '0 0 1200 ' + this._h, width: '100%', preserveAspectRatio: 'xMidYMid meet', role: 'group', 'aria-label': 'DECK 90 DM-90 Digital Music Server' });
     Object.assign(this.svg.style, { width: '100%', height: 'auto', display: 'block', userSelect: 'none' });
     this._applyTheme();
@@ -320,11 +320,11 @@ class Deck90Music {
   setPower(on) { this._state.powered = !!on; this._paintDim(); this._powerLed.setAttribute('fill', on ? LIT : DIM); this._paintLevels(); this._updateLeds(); this._schedule(); return this; }
   setTheme(theme) { this._state.theme = theme === 'black' ? 'black' : 'silver'; this._applyTheme(); return this; }
   rows() { return this._rows; }
-  // 7.10.47: the letters a row holds, and a row's height (in the drawing's units)
+  // 7.10.45: the letters a row holds, and a row's height (in the drawing's units)
   cols() { const p = this._p; return Math.floor((COLS.end.right - (COLS.main.x + 6 * (p - PITCH))) / (6 * p)); }
   rowHeight() { return this._rh; }
   _listH() { return this._rows * this._rh - 4; }
-  // 7.10.46: the keys' area, in the drawing's units relative to their group (y from, y to)
+  // 7.10.45: the keys' area, in the drawing's units relative to their group (y from, y to)
   keysArea() { return { top: 436, bottom: 528 + this._room, shift: this._extra }; }
   _emit(key, info = {}) { for (const cb of [...this._callbacks]) cb(key, Object.assign({ hold: false }, info)); }
   _listen(t, type, cb, opt) { t.addEventListener(type, cb, opt); this._listeners.push([t, type, cb, opt]); }
@@ -552,7 +552,7 @@ class Deck90Music {
   }
   _renderList() {
     const l = this._state.list;
-    const hp = 1.65 * Math.min(1.45, this._scale), hy = 154 - (hp - 1.65) * 3.5;   // 7.10.47: bigger with rowScale
+    const hp = 1.65 * Math.min(1.45, this._scale), hy = 154 - (hp - 1.65) * 3.5;   // 7.10.45: bigger with rowScale
     this._header.setAttribute('d', dotsPath(fit(l.header, Math.floor(64 * 1.65 / hp)), 52, hy, hp));
     const right = fit(l.right, Math.floor(36 * 1.65 / hp));
     this._headerRight.setAttribute('d', dotsPath(right, 1146 - [...right].length * 6 * hp + hp, hy, hp));

@@ -1,5 +1,19 @@
 # Novedades
 
+## 7.10.45 — 2026-12-03
+
+### Arreglado
+- **La radio después de un corte largo:** antes probaba seis veces en un minuto y se daba por vencida (si el router
+  tardaba más en volver, la radio quedaba muda). Ahora sigue probando media hora, cada vez más espaciado, y cuando
+  Windows avisa que volvió internet la sintoniza en el momento. Una radio que no pudo arrancar porque no había internet
+  arranca sola cuando vuelve.
+- **El buscador de radios:** dos de los cuatro servidores de Radio Browser que usaba ya no existen. Ahora le pide a
+  Radio Browser su lista de servidores una vez por día.
+
+### Mejorado
+- **Calidad:** una radio que transmite en FLAC aunque Radio Browser no lo diga (Naim Radio) se reconoce por su
+  dirección, y suena en FLAC en vez de AAC.
+
 ## 7.10.44 — 2026-12-01
 
 ### Nuevo

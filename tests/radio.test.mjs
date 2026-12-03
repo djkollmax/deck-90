@@ -73,6 +73,18 @@ test('a station that does not answer: the one before goes quiet at once, its sav
   assert.equal(await d.win.evaluate(() => radioPlaying()), true);
 });
 
+// 7.10.45: no internet when it was chosen, then the internet back: the station starts by itself
+test('a station that could not start plays by itself when the internet comes back', async () => {
+  await d.app.evaluate(() => { global.findAnswer = () => []; });     // nothing answers: no other stream of it either
+  await d.win.evaluate(base => { radioMem.FM1[6] = { name: 'Vuelve', freq: '', q: 'Vuelve', cc: 'AR', url: base + '/gone', hq: 1 }; radioMemory(7); }, station.base);
+  for (const t0 = Date.now(); Date.now() - t0 < 20000 && await d.win.evaluate(() => radioTrouble !== 'lost'); await d.wait(300));
+  assert.equal(await d.win.evaluate(() => radioTrouble), 'lost');
+  await d.app.evaluate(() => { global.findAnswer = null; });
+  await d.win.evaluate(base => { radioNow.url = base + '/s'; window.dispatchEvent(new Event('online')); }, station.base);
+  for (const t0 = Date.now(); Date.now() - t0 < 15000 && !await d.win.evaluate(() => radioPlaying() && !radioTrouble); await d.wait(300));
+  assert.equal(await d.win.evaluate(() => radioPlaying() && !radioTrouble), true, 'on the air again');
+});
+
 test('the best stream of a station plays: FLAC over AAC over MP3; a saved one is checked once', async () => {
   await d.app.evaluate(() => { global.findAnswer = (q, base) => [
     { name: q + ' 64k', url: base + '/s?aac64', codec: 'AAC', bitrate: 64 },

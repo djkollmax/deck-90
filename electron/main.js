@@ -653,11 +653,25 @@ function weatherFail(what, err) {
 }
 // ── The stereo's internet radio (7.7): stations from Radio Browser (radio-browser.info, free, no key) ──
 // Only the name looked for (or "the most heard in Argentina") goes there; the page gets names and stream addresses back.
-const RB_HOSTS = ['de1', 'nl1', 'at1', 'de2'].map(h => `https://${h}.api.radio-browser.info`);
+// 7.10.45: its servers change (nl1 and at1 are gone): its own list (all.api…/json/servers), asked once a day, first;
+// then the ones known to be there
+const RB_KNOWN = ['de1', 'de2', 'all'].map(h => `https://${h}.api.radio-browser.info`);
+let RB_HOSTS = RB_KNOWN, rbListAt = 0;
+async function rbHosts() {
+  if (Date.now() - rbListAt < 864e5) return RB_HOSTS;
+  rbListAt = Date.now();
+  try {
+    const list = await getJson('https://all.api.radio-browser.info/json/servers', 5000);
+    const names = [...new Set((Array.isArray(list) ? list : []).map(x => String(x && x.name || '').toLowerCase()).filter(n => /^[a-z0-9-]+\.api\.radio-browser\.info$/.test(n)))];
+    if (names.length) { RB_HOSTS = [...new Set([...names.map(n => 'https://' + n), ...RB_KNOWN])]; rbGood = 0; mlog('radio browser: ' + names.join(', ')); }
+  } catch (err) { mlog('radio browser servers: ' + (err && err.message || err)); }
+  return RB_HOSTS;
+}
 // 7.10.13: the host that answered last is asked first, and each gets 7 s (four slow ones were a minute of TUNING…)
 let rbGood = 0;
 async function radioBrowser(query) {
   let lastErr = null;
+  await rbHosts();
   for (let i = 0; i < RB_HOSTS.length; i++) {
     const k = (rbGood + i) % RB_HOSTS.length;
     try { const r = await getJson(RB_HOSTS[k] + '/json/stations/search?' + query, 7000); rbGood = k; return r; } catch (err) { lastErr = err; }
@@ -667,10 +681,15 @@ async function radioBrowser(query) {
 // 7.10.20: what the player can't play is left out: video, TV. 7.10.39: HLS (playlists of segments) plays now (the page
 // plays it straight, Chromium knows it); it's marked so the page doesn't send it through the proxy
 const radioUnplayable = r => /H\.?26[45]|VIDEO|MP4V/i.test(String(r.codec || '')) || /\b(720p|1080p|tv)\b/i.test(String(r.name || ''));
+// 7.10.45: a FLAC stream Radio Browser calls OGG (Naim Radio's flac.flac): its address or its name says so
+const radioCodec = r => {
+  const c = String(r.codec || '').slice(0, 12), u = String(r.url_resolved || r.url || '');
+  return /^(OGG|UNKNOWN|)$/i.test(c) && (/[./-]flac(\?|\/?$)/i.test(u) || /\bflac\b/i.test(String(r.name || ''))) ? 'FLAC' : c;
+};
 const radioList = list => (Array.isArray(list) ? list : []).filter(r => r && !radioUnplayable(r)).map(r => ({
   name: String(r.name || '').trim().slice(0, 80),
   url: String(r.url_resolved || r.url || ''),
-  codec: String(r.codec || '').slice(0, 12), bitrate: num(r.bitrate) || 0,
+  codec: radioCodec(r), bitrate: num(r.bitrate) || 0,
   cc: /^[A-Z]{2}$/.test(r.countrycode || '') ? r.countrycode : '', place: String(r.state || '').trim().slice(0, 40),   // 7.10.10
   clicks: num(r.clickcount) || 0, hls: Number(r.hls) === 1 ? 1 : 0,
 })).filter(r => r.name && /^https?:\/\//i.test(r.url) && r.url.length < 600);

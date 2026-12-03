@@ -1,5 +1,22 @@
 # Changelog
 
+## 7.10.45
+
+### Fixed
+- Radio Browser: two of the four servers the radio asked (nl1, at1) are gone. Its own list
+  (`all.api.radio-browser.info/json/servers`) is asked once a day and tried first; de1, de2 and `all` after
+  (`rbHosts` in `electron/main.js`).
+- The radio after a long cut: it gave up after six tries 10 s apart (a router taking more than a minute to come back
+  was the end of it). Now 2, 4, 8, 15 and 30 s apart, then every minute for half an hour (`RADIO_WAITS`), as Deck 90 for
+  Android; and when Windows says the internet is back (`online`), a station waiting is tried at once, and one that
+  couldn't start in the last half hour starts by itself.
+
+### Changed
+- A FLAC stream Radio Browser labels OGG or not at all is known by its address or name (`radioCodec`): Naim Radio's
+  FLAC now wins over its AAC 320.
+- The DM-90's component (`src/ui/jukebox/dm90.js`), for Deck 90 for Android's DM-90 front: `rows` (10–40),
+  `setTrackWord`, `keyRoom` and `keysArea()`, `rowScale` with `cols()` and `rowHeight()`. The PC draws it as before.
+
 ## 7.10.44
 
 ### Added
