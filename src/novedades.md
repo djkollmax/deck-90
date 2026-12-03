@@ -1,5 +1,13 @@
 # Novedades
 
+## 7.10.46 — 2026-12-03
+
+### Mejorado
+- **El display del DT-90 como un VFD de verdad:** la línea del tema muestra sus puntitos apagados y, cuando no entra,
+  avanza de a una letra entera (ya no corta letras en los bordes); el nombre grande de una radio de internet también
+  muestra sus puntos apagados, y el vidrio tiene sus hilos y su brillo.
+- Con Deck 90 en la bandeja, el DT-90, el DC-90 y el DM-90 dejan de actualizarse (no se ven): menos trabajo para la PC.
+
 ## 7.10.45 — 2026-12-03
 
 ### Arreglado

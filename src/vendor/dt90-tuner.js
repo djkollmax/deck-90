@@ -32,6 +32,9 @@
  * Deck 90 7.10.23: band 'LOCAL' (the car stereo's LOC), shown as the others, no band key lit.
  * Deck 90 7.10.9: bigger key letters, fitted to each key (keyFont); accented capitals full height, the accent above.
  * Deck 90 7.10.38: text goes through Deck90DotText (ui/jukebox/dot-glyphs.js) first: ½ → 1/2, ² → 2, Ø → O.
+ * Deck 90 7.10.46: the display as a VFD: the text line's 23 cells and the big name's show their unlit dots, the line
+ * moves a whole letter at a time (no letter cut at its edges; four moves a second instead of sixty), and the glass
+ * has its filament wires and a sheen over the dots.
  */
 (function (global) {
 'use strict';
@@ -480,6 +483,7 @@ function buildFaceplate(prefix){
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VFD = 'var(--vfd,#80ffe5)';
+const RDS_CELLS = 23;   // Deck 90 7.10.46: the text line's letters
 const DIM = 'var(--vfd-dim,#193e34)';
 // Deck 90 7.9.13: the meters end in yellow (19-21) and red (22-24) like the VUs, the zones faintly visible unlit
 const METER_LIT = i => i >= 21 ? '#ff4a3d' : i >= 18 ? '#ffd23a' : VFD, METER_DIM = i => i >= 21 ? '#40171299' : i >= 18 ? '#3d331299' : DIM;
@@ -524,12 +528,18 @@ class Deck90Tuner {
     this._applyTheme();
     this.svg.innerHTML = buildFaceplate(this.prefix);
     const defs = node('defs');
-    defs.innerHTML = `<clipPath id="${this.prefix}-rds-clip"><rect x="515" y="52" width="385" height="25"/></clipPath>
+    defs.innerHTML = `<clipPath id="${this.prefix}-rds-clip"><rect x="515" y="52" width="${RDS_CELLS * 16.2}" height="25"/></clipPath>
+      <linearGradient id="${this.prefix}-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".075"/><stop offset=".42" stop-color="#fff" stop-opacity=".018"/><stop offset=".43" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <filter id="${this.prefix}-vfd-glow" x="-15%" y="-20%" width="130%" height="140%"><feGaussianBlur stdDeviation=".7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <linearGradient id="${this.prefix}-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--key-top,var(--_d90-key-top))"/><stop offset=".08" stop-color="var(--key-top,var(--_d90-key-top))"/><stop offset=".18" stop-color="var(--key-face,var(--_d90-key-face))"/><stop offset=".78" stop-color="var(--key-face,var(--_d90-key-face))"/><stop offset=".94" stop-color="var(--key-bottom,var(--_d90-key-bottom))"/><stop offset="1" stop-color="var(--key-top,var(--_d90-key-top))"/></linearGradient>`;
     this.svg.append(defs);
     this._display = node('g', { 'data-role': 'display', filter: `url(#${this.prefix}-vfd-glow)`, 'aria-hidden': 'true' });
     this.svg.append(this._display);
+    /* Deck 90 7.10.46: the glass over the dots: two filament wires across, and a sheen on its upper part */
+    const glass = node('g', { 'data-role': 'display-glass', 'aria-hidden': 'true', 'pointer-events': 'none' });
+    glass.innerHTML = `<path d="M43 66.5H1157M43 108.5H1157" stroke="#c8fff2" stroke-opacity=".07" stroke-width=".45"/>
+      <rect x="41.2" y="41" width="1117.6" height="94" rx="2.5" fill="url(#${this.prefix}-sheen)"/>`;
+    this.svg.append(glass);
     this._buildDisplay();
     this._buildNeedle();
     this._buildControls();
@@ -635,7 +645,7 @@ class Deck90Tuner {
     this.svg.setAttribute('data-theme', this._state.theme);
   }
 
-  _dots(text, x, y, pitch = 1.25, { fill = VFD, ghost = false } = {}) {
+  _dots(text, x, y, pitch = 1.25, { fill = VFD, ghost = false, faint = 1 } = {}) {
     const group = node('g', { transform: `translate(${x} ${y})`, fill });
     let column = 0;
     for (const char of clean(text).toUpperCase()) {
@@ -644,7 +654,7 @@ class Deck90Tuner {
         const on = row < 0 ? acc[1].includes(bit) : Boolean(rows[row] & (1 << (4 - bit)));
         if (row < 0 && !on) continue;
         if (!on && !ghost) continue;
-        group.append(node('circle', { cx: (column * 6 + bit + .5) * pitch, cy: (row + .5) * pitch, r: pitch * .35, fill: on ? fill : DIM }));
+        group.append(node('circle', { cx: (column * 6 + bit + .5) * pitch, cy: (row + .5) * pitch, r: pitch * .35, fill: on ? fill : DIM, ...(on || faint === 1 ? {} : { 'fill-opacity': faint }) }));
       }
       column++;
     }
@@ -708,6 +718,7 @@ class Deck90Tuner {
     this._place = node('g', { 'data-role': 'place' });
     this._corner = node('g', { 'data-role': 'corner' });   /* Deck 90 7.10.13: the top right, over L and R */
     this._display.append(this._quality, this._place, this._corner);
+    this._display.append(this._dots(' '.repeat(RDS_CELLS), 516, 55, 2.7, { ghost: true, faint: .28 }));   // Deck 90 7.10.46: the line's unlit cells, faint
     const rdsClip = node('g', { 'clip-path': `url(#${this.prefix}-rds-clip)`, 'data-role': 'rds-viewport' });
     this._rds = node('g', { 'data-role': 'rds-text' });
     rdsClip.append(this._rds); this._display.append(rdsClip);
@@ -825,7 +836,7 @@ class Deck90Tuner {
     const big = net && radio.label ? radio.label.toUpperCase().slice(0, 14) : '';
     if (this._cache.big !== big) {   // internet only: big name over the digits area (x 150-418, y 51-115, left of SIGNAL)
       const pitch = big ? Math.min(8.4, 268 / ([...big].length * 6)) : 1;
-      this._bigLabel.replaceChildren(...(big ? [this._dots(big, 150, 51 + (64 - 7 * pitch) / 2, pitch)] : []));
+      this._bigLabel.replaceChildren(...(big ? [this._dots(big, 150, 51 + (64 - 7 * pitch) / 2, pitch, { ghost: true, faint: .28 })] : []));   // Deck 90 7.10.46: its unlit dots, faint
       this._digitLayer.setAttribute('opacity', big ? '0' : '1');
       this._units.setAttribute('opacity', big ? '0' : '1');
       this._cache.big = big;
@@ -863,7 +874,7 @@ class Deck90Tuner {
     const text = clean([radio.name, radio.text].filter(Boolean).join(' - ')) || 'DECK 90';
     if (this._cache.rds !== text) {
       this._rds.replaceChildren(this._dots(text, 0, 0, 2.7));
-      this._rds.setAttribute('transform', 'translate(516 55)');
+      this._rds.setAttribute('transform', 'translate(516 55)'); this._rdsAt = 0;
       this._rdsWidth = [...text.toUpperCase()].length * 16.2;
       this._rdsStarted = performance.now();
       this._cache.rds = text;
@@ -925,18 +936,18 @@ class Deck90Tuner {
       if (Math.abs(this._needleTarget - this._needlePosition) <= .00003) this._needlePosition = this._needleTarget;
       this._paintNeedle();
     }
-    const distance = Math.max(0, (this._rdsWidth || 0) - 382);
-    let scroll = false;
-    if (distance > 0 && this._state.powered) {   // Deck 90 7.9.7: scrolls even with Windows' animations off
-      const travel = distance / 32 * 1000, delay = 1400, cycle = 2 * travel + 2 * delay;
+    // Deck 90 7.10.46: a whole letter at a time, every 250 ms, as a VFD does: no letter cut at the edges of the line
+    const extra = Math.max(0, Math.round((this._rdsWidth || 0) / 16.2) - RDS_CELLS);
+    let scroll = false, at = 0;
+    if (extra > 0 && this._state.powered) {   // Deck 90 7.9.7: scrolls even with Windows' animations off
+      const step = 250, travel = extra * step, delay = 1400, cycle = 2 * travel + 2 * delay;
       const phase = Math.max(0, time - this._rdsStarted) % cycle;
-      let offset = 0;
-      if (phase > delay && phase < delay + travel) offset = (phase - delay) * .032;
-      else if (phase >= delay + travel && phase < delay * 2 + travel) offset = distance;
-      else if (phase >= delay * 2 + travel) offset = distance - (phase - delay * 2 - travel) * .032;
-      this._rds.setAttribute('transform', `translate(${(516 - offset).toFixed(3)} 55)`);
+      if (phase > delay && phase < delay + travel) at = Math.floor((phase - delay) / step);
+      else if (phase >= delay + travel && phase < delay * 2 + travel) at = extra;
+      else if (phase >= delay * 2 + travel) at = extra - Math.floor((phase - delay * 2 - travel) / step);
       scroll = true;
-    } else this._rds.setAttribute('transform', 'translate(516 55)');
+    }
+    if (this._rdsAt !== at) { this._rdsAt = at; this._rds.setAttribute('transform', `translate(${(516 - at * 16.2).toFixed(1)} 55)`); }
     if (scroll || Math.abs(this._needleTarget - this._needlePosition) > .00003) this._schedule();
   }
 }

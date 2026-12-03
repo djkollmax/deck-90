@@ -126,6 +126,23 @@ test('one line with the station and its song, the quality after TUNED, the city 
   await d.click(K('m1'), 2500);
 });
 
+// 7.10.46: the line is a VFD's: 23 cells with their unlit dots, and a long line moves a whole letter at a time
+test('the text line moves a whole letter at a time, over its unlit cells', async () => {
+  if (!await d.win.evaluate(() => tunerPower)) await d.click(K('power'), 2000);
+  const was = await d.win.evaluate(() => tunerCfg.line);
+  await d.win.evaluate(() => { tunerCfg.line = 'all'; tunerSync(); });            // everything on the line: longer than 23 letters
+  assert.ok(await d.win.evaluate(() => [...(tuner.getState().radio.name + ' - ' + tuner.getState().radio.text)].length > 26));
+  const xs = new Set();
+  for (let i = 0; i < 16; i++) {
+    xs.add(await d.win.evaluate(() => Number(document.querySelector('#tuner [data-role="rds-text"]').getAttribute('transform').match(/translate\(([-\d.]+)/)[1])));
+    await d.wait(220);
+  }
+  assert.ok(xs.size >= 3, 'it moved: ' + [...xs]);
+  for (const x of xs) assert.ok(Math.abs((516 - x) / 16.2 - Math.round((516 - x) / 16.2)) < .01, x + ' is a whole letter');
+  assert.equal(await d.win.evaluate(() => document.querySelector('#tuner clipPath[id$="rds-clip"] rect').getAttribute('width')), String(23 * 16.2));
+  await d.win.evaluate(w => { tunerCfg.line = w; tunerSync(); }, was);
+});
+
 test('MODE picks what follows the station; DISP the line; the clock top right; SLEEP and EVEN LEVEL held', async () => {
   const lines = [];
   for (let i = 0; i < 4; i++) { await d.click(K('mode'), 300); lines.push((await radio()).name); }

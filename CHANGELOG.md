@@ -1,5 +1,14 @@
 # Changelog
 
+## 7.10.46
+
+### Changed
+- The DT-90's display as a VFD (`src/vendor/dt90-tuner.js`, patch 7.10.46): the text line is 23 cells that show their
+  unlit dots, faint, and a long line moves a whole letter every 250 ms instead of sliding (no letter cut at its edges,
+  four moves a second instead of sixty under the display's glow); an internet station's big name shows its unlit dots
+  too; the glass has two filament wires and a sheen.
+- The DT-90, DC-90 and DM-90 don't refresh while the window is in the tray or minimized.
+
 ## 7.10.45
 
 ### Fixed
