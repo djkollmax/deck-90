@@ -160,7 +160,8 @@ function tunerSync() {
   tuner.setRadio(r);
   tuner.setPower(tunerPower);
 }
-setInterval(() => { if (tuner && tunerShown()) tunerSync(); }, 300);
+// 7.10.46: not while the window is in the tray or minimized (nothing is seen; it syncs within a moment of showing)
+setInterval(() => { if (tuner && tunerShown() && winShown) tunerSync(); }, 300);
 ['playing', 'pause', 'error'].forEach(ev => radioAudio.addEventListener(ev, () => { if (tuner) tunerSync(); }));
 // 7.9.15: the radio sounding pauses a CD that was playing (it stays on, PLAY goes on from where it was)
 const cdHasSound = () => typeof cdUnitPower !== 'undefined' && cdUnitPower && cdPlaying();
