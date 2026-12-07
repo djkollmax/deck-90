@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.10.47
+
+### Fixed
+- The radio's "Artist - Song" order: Last.fm's `track.getInfo` answers "Pro Required" since 2026-12-02 (about thirty
+  failures a day in the log), so a title sent the other way round wasn't turned any more. MusicBrainz says which way
+  round now (its count of recordings for each order, a second apart, with Deck 90's User-Agent); Last.fm is asked
+  again a day later (`electron/lastfm.js`).
+
 ## 7.10.46
 
 ### Changed

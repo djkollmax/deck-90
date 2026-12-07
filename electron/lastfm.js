@@ -14,7 +14,7 @@ const { readJson, writeJson } = require('./jsonfile');
 const API = 'https://ws.audioscrobbler.com/2.0/';
 const HEX32 = /^[0-9a-f]{32}$/i;
 
-function createLastfm({ net, dir, log, open, seal }) {
+function createLastfm({ net, dir, log, open, seal, agent = 'Deck90 ( https://github.com/djkollmax/deck-90 )', gap = 1100 }) {
   const FILE = path.join(dir, 'lastfm.json');
   // 7.10.16: written whole or not at all; 7.10.18: the key, the secret and the session sealed (jsonfile.js, main.js's seal)
   const lock = { keys: ['key', 'secret', 'session', 'token'], seal };
@@ -22,6 +22,30 @@ function createLastfm({ net, dir, log, open, seal }) {
   if (!Array.isArray(cfg.queue)) cfg.queue = [];
   const save = () => { try { writeJson(FILE, cfg, lock); } catch (e) { log('lastfm: ' + e.message); } };
   if (cfg.plain) { save(); log('lastfm: its secrets sealed'); }
+
+  // 7.10.47: since December 2026 Last.fm answers track.getInfo with "Pro Required" (a paid account): it isn't asked
+  // again for a day, and MusicBrainz (free, no account; one question a second) says which way round instead: how many
+  // recordings it has of A as the artist and B the song, and the other way; on Last.fm's scale (× 100) for the page
+  let proUntil = 0;
+  async function mbCount(artist, title) {
+    const clean = t => String(t).replace(/["\\]/g, ' ').trim();
+    const q = new URLSearchParams({ query: 'artist:"' + clean(artist) + '" AND recording:"' + clean(title) + '"', limit: '1', fmt: 'json' });
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);
+    try {
+      const r = await net.fetch('https://musicbrainz.org/ws/2/recording?' + q.toString(), { signal: ac.signal, headers: { 'User-Agent': agent, Accept: 'application/json' } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || typeof j.count !== 'number') throw new Error(j.error || 'HTTP ' + r.status);
+      return j.count;
+    } finally { clearTimeout(t); }
+  }
+  async function mbOrder(a, b) {
+    try {
+      const as = await mbCount(a, b);
+      await new Promise(r => setTimeout(r, gap));                   // MusicBrainz: a question a second
+      const flip = await mbCount(b, a);
+      return { as: as * 100, flip: flip * 100 };
+    } catch (e) { log('lastfm: order unknown, MusicBrainz (' + e.message + ')'); return null; }
+  }
 
   // a call: the parameters signed with the secret (md5 of name+value in order, then the secret), as Last.fm asks
   async function call(method, params, post) {
@@ -116,8 +140,15 @@ function createLastfm({ net, dir, log, open, seal }) {
           return Number(j.track.listeners) || 0;
         } finally { clearTimeout(t); }
       };
-      try { const [as, flip] = await Promise.all([listeners(a, b), listeners(b, a)]); return { as, flip }; }
-      catch (e) { log('lastfm: order unknown (' + e.message + ')'); return null; }
+      if (Date.now() > proUntil) {
+        try { const [as, flip] = await Promise.all([listeners(a, b), listeners(b, a)]); return { as, flip }; }
+        catch (e) {
+          if (!/pro required/i.test(e.message)) { log('lastfm: order unknown (' + e.message + ')'); return null; }
+          proUntil = Date.now() + 864e5;
+          log('lastfm: track.getInfo needs a Last.fm Pro account now: MusicBrainz says which way round, for a day');
+        }
+      }
+      return mbOrder(a, b);
     },
     async scrobble(t) {
       if (!cfg.session || !t || !t.artist || !t.title || !(t.at > 0)) return;

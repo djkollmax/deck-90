@@ -765,7 +765,8 @@ ipcMain.handle('jf-status', e => fromWin(e) ? jf().status() : null);
 // 7.10.10: Last.fm (lastfm.js): the person's own API key, the sign-in through last.fm in the browser, now playing
 // and scrobbles of Deck 90's own sources (the page says when)
 let lastfm = null;
-const lfm = () => lastfm || (lastfm = require('./lastfm').createLastfm({ net, dir: app.getPath('userData'), log: mlog, open: u => shell.openExternal(u), seal: seal() }));
+const lfm = () => lastfm || (lastfm = require('./lastfm').createLastfm({ net, dir: app.getPath('userData'), log: mlog, open: u => shell.openExternal(u), seal: seal(),
+  agent: 'Deck90/' + app.getVersion() + ' ( https://github.com/djkollmax/deck-90 )' }));
 const lfmTrack = t => t && typeof t === 'object' ? { artist: String(t.artist || ''), title: String(t.title || ''), album: String(t.album || ''), dur: Number(t.dur) || 0, at: Number(t.at) || 0 } : null;
 ipcMain.handle('lfm-status', e => fromWin(e) ? lfm().status() : null);
 ipcMain.handle('lfm-begin', (e, key, secret) => fromWin(e) ? lfm().begin(String(key || '').slice(0, 64), String(secret || '').slice(0, 64)) : null);

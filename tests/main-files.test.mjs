@@ -55,6 +55,28 @@ test('Last.fm: a song ending while the queue is being sent waits; nothing sent t
   assert.equal(lfm.status().sent, 62);
 });
 
+// 7.10.47: Last.fm asks a Pro account for track.getInfo now: MusicBrainz says which way round a radio's "A - B" goes,
+// and Last.fm isn't asked again that day
+test('which way round a song goes: MusicBrainz when Last.fm asks for Pro', async () => {
+  const asked = [];
+  const net = { fetch: async url => {
+    asked.push(url);
+    if (url.includes('audioscrobbler')) return { ok: false, status: 403, json: async () => ({ error: 26, message: 'Pro Required - The owner of this API key must have an active Pro subscription to call this method' }) };
+    const q = new URL(url).searchParams.get('query');
+    assert.match(String(new URL(url).searchParams.get('fmt')), /json/);
+    return { ok: true, json: async () => ({ count: q === 'artist:"Lullaby" AND recording:"The Cure"' ? 0 : q === 'artist:"The Cure" AND recording:"Lullaby"' ? 164 : 0 }) };
+  } };
+  const d = fs.mkdtempSync(path.join(dir, 'lfm-'));
+  fs.writeFileSync(path.join(d, 'lastfm.json'), JSON.stringify({ key: 'k'.repeat(32), secret: 's'.repeat(32), session: 'x', queue: [] }));
+  const lines = [];
+  const lfm = createLastfm({ net, dir: d, log: l => lines.push(l), open: () => {}, gap: 0 });
+  assert.deepEqual(await lfm.order('Lullaby', 'The Cure'), { as: 0, flip: 16400 }, 'sent the other way round: flipped');
+  assert.ok(lines.some(l => /needs a Last.fm Pro account/.test(l)));
+  const lastfmAsks = asked.filter(u => u.includes('audioscrobbler')).length;
+  assert.deepEqual(await lfm.order('The Cure', 'Lullaby'), { as: 16400, flip: 0 });
+  assert.equal(asked.filter(u => u.includes('audioscrobbler')).length, lastfmAsks, 'Last.fm not asked again that day');
+});
+
 test('the phone server answers the home network and this PC, nobody else', () => {
   for (const a of ['127.0.0.1', '::1', '::ffff:192.168.0.20', '10.1.2.3', '172.20.0.5', '169.254.3.4', '100.101.102.103', 'fd12:3456::1', 'fe80::1'])
     assert.equal(localAddress(a), true, a);

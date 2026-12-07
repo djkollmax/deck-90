@@ -1,5 +1,12 @@
 # Novedades
 
+## 7.10.47 — 2026-12-07
+
+### Corregido
+- **Radio: el artista y el tema otra vez en su lugar.** Last.fm ahora pide una cuenta Pro para la consulta que decía
+  si una radio manda «Tema - Artista» al revés; ahora lo resuelve MusicBrainz, y Last.fm se vuelve a probar al día
+  siguiente.
+
 ## 7.10.46 — 2026-12-03
 
 ### Mejorado
