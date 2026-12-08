@@ -91,6 +91,14 @@ contextBridge.exposeInMainWorld('lastfm', {
   scrobble: t => ipcRenderer.invoke('lfm-scrobble', t),
   order: (a, b) => ipcRenderer.invoke('lfm-order', String(a || ''), String(b || '')),
 });
+// 7.10.48: ListenBrainz for the same (electron/listenbrainz.js)
+contextBridge.exposeInMainWorld('listenbrainz', {
+  status: () => ipcRenderer.invoke('lbz-status'),
+  connect: token => ipcRenderer.invoke('lbz-connect', String(token || '')),
+  signOut: () => ipcRenderer.invoke('lbz-sign-out'),
+  nowPlaying: t => ipcRenderer.invoke('lbz-now', t),
+  scrobble: t => ipcRenderer.invoke('lbz-scrobble', t),
+});
 contextBridge.exposeInMainWorld('cdrom', {
   cmd: c => ipcRenderer.send('media-cmd', String(c).slice(0, 20)),
   on:  cb => ipcRenderer.on('cd', (e, s) => cb(s)),

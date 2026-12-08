@@ -50,6 +50,8 @@ body.is-app .seg input{ -webkit-app-region:no-drag; }
 .drawer-block .seg{ display:flex; width:100%; }
 .app-boot .drawer-block .seg.src-drawer{ display:flex; }
 .drawer-block .seg-label{ flex:0 0 74px; }
+/* 7.10.48: LISTENBRAINZ, the one name longer than the column: tighter, so its button lines up with the others */
+.drawer-block .seg-label.long{ letter-spacing:.5px; padding:0 4px 0 10px; overflow:hidden; white-space:nowrap; }
 .drawer-block .seg button{ flex:1 1 0; padding:0 6px; }
 .drawer-block .seg button.stop{ flex:0 0 34px; }
 .drawer-block .seg input{ flex:1 1 auto; width:auto; min-width:0; }

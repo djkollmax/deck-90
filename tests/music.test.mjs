@@ -251,6 +251,43 @@ test('Last.fm: the DM-90 song as now playing, and a scrobble once heard long eno
   await d.click(K('stop'), 800);
 });
 
+// 7.10.48: ListenBrainz alone (Last.fm signed out): the same now playing and listen, its button and the header's lamp
+test('ListenBrainz: the DM-90 song as playing now, and a listen once heard long enough, with Last.fm off', async () => {
+  await d.app.evaluate(({ ipcMain }) => {
+    global.lfm = []; global.lbz = [];
+    for (const ch of ['lfm-status', 'lbz-status', 'lbz-now', 'lbz-scrobble']) ipcMain.removeHandler(ch);
+    ipcMain.handle('lfm-status', () => ({ hasKey: false, signedIn: false, user: '', sent: 0, queued: 0 }));
+    ipcMain.handle('lbz-status', () => ({ signedIn: true, user: 'damian', sent: 0, queued: 0 }));
+    ipcMain.handle('lbz-now', (e, t) => { global.lbz.push(['now', t.artist, t.title]); });
+    ipcMain.handle('lbz-scrobble', (e, t) => { global.lbz.push(['scrobble', t.artist, t.title, t.at > 0]); });
+  });
+  await d.win.evaluate(async () => { await lfmStatus(); await lbzStatus(); lfmCur = null; }); await d.wait(300);
+  assert.deepEqual([await d.win.textContent('#lfmBtn'), await d.win.textContent('#lbzBtn')], ['CONECTAR', 'DAMIAN']);
+  await d.win.evaluate(async () => { musicModes.shuffle = false; musicModes.repeat = 'off'; musicPlay(await musicTracks('b000000'), 0); });
+  await d.wait(800);
+  let now = [];
+  for (const t0 = Date.now(); Date.now() - t0 < 12000 && !now.length; await d.wait(300)) now = await d.app.evaluate(() => global.lbz.filter(x => x[0] === 'now'));
+  const song = await d.win.evaluate(() => ({ title: lfmCur.title, artist: lfmCur.artist }));
+  assert.ok(now.some(x => x[1] === song.artist && x[2] === song.title), JSON.stringify(now));
+  await d.wait(1200);
+  assert.deepEqual(await d.win.evaluate(() => ['show', 'on'].map(c => document.getElementById('lfmGroup').classList.contains(c))), [true, true], 'SCROBBLING lit in the header');
+  assert.match(await d.win.evaluate(() => document.getElementById('lfmGroup').title), /^ListenBrainz: /);
+  await d.win.evaluate(() => { lfmCur.heard = 400; lfmCur.dur = 300; });
+  await d.click(K('next'), 300);
+  let sent = [];
+  for (const t0 = Date.now(); Date.now() - t0 < 10000 && !sent.length; await d.wait(300)) sent = await d.app.evaluate(() => global.lbz.filter(x => x[0] === 'scrobble'));
+  assert.deepEqual(sent[0], ['scrobble', song.artist, song.title, true]);
+  assert.deepEqual(await d.app.evaluate(() => global.lfm), [], 'nothing to Last.fm, signed out');
+  await d.click(K('stop'), 800);
+  // its dialog: ⚙ → EXTRAS → LISTENBRAINZ, connected as damian
+  await d.win.evaluate(() => lbzSetup(true)); await d.wait(300);
+  assert.match(await d.win.textContent('#lbzState'), /Conectado como damian/);
+  assert.equal(await d.win.isVisible('#lbzOut'), true);
+  await d.win.press('#lbzSetup .phone-card', 'Escape').catch(() => d.win.evaluate(() => lbzSetup(false))); await d.wait(200);
+  await d.app.evaluate(({ ipcMain }) => { ipcMain.removeHandler('lbz-status'); ipcMain.handle('lbz-status', () => ({ signedIn: false, user: '', sent: 0, queued: 0 })); });
+  await d.win.evaluate(async () => { lbzSetup(false); await lbzStatus(); });
+});
+
 test('the radio taking the sound pauses the music', async () => {
   await d.click(K('play'), 800);
   assert.equal(await d.win.evaluate(() => musicPlaying()), true);

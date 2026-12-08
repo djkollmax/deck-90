@@ -146,6 +146,7 @@ document.getElementById('console').addEventListener('click', e => {
   if (g === 'tapestyle') { tapeStyle = v; if (!mods.tape) toggleModule('tape'); }
   if (g === 'phone') phoneButton(v);
   if (g === 'lastfm') { lfmSetup(true); return; }                   // 7.10.10 (ui/app/lastfm.js)
+  if (g === 'listenbrainz') { lbzSetup(true); return; }            // 7.10.48 (ui/app/lastfm.js)
   if (g === 'chassis') setChassis(v);
   if (g === 'vfd') unitColorSet(v);                                // 7.10.15 (ui/jukebox/jukebox.js)
   if (g === 'vfddim') unitDimSet(Number(v));

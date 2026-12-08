@@ -128,7 +128,8 @@ function createLastfm({ net, dir, log, open, seal, agent = 'Deck90 ( https://git
     // song, and the other way (some stations send "Song - Artist"); a read, unsigned, with the person's key
     async order(a, b) {
       a = String(a || '').slice(0, 200); b = String(b || '').slice(0, 200);
-      if (!cfg.key || !a || !b) return null;
+      if (!a || !b) return null;
+      if (!cfg.key) return mbOrder(a, b);                            // 7.10.48: ListenBrainz alone, no Last.fm key
       const listeners = async (artist, track) => {
         const q = new URLSearchParams({ method: 'track.getInfo', api_key: cfg.key, artist, track, autocorrect: '1', format: 'json' });
         const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);

@@ -1,5 +1,13 @@
 # Novedades
 
+## 7.10.48 — 2026-12-07
+
+### Nuevo
+- **ListenBrainz:** lo que escuchás en la radio, el CD y el DM-90 se anota también (o en lugar de Last.fm) en tu perfil
+  de ListenBrainz, gratis y sin cuenta de API. En ⚙ → EXTRAS → LISTENBRAINZ pegás tu *User token* de
+  listenbrainz.org/settings y listo. Si no hay internet, los temas esperan y se mandan después; la luz de SCROBBLING
+  anda para los dos.
+
 ## 7.10.47 — 2026-12-07
 
 ### Corregido

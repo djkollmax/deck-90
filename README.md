@@ -132,7 +132,11 @@ Toca MP3, FLAC (hasta 24 bit / 192 kHz), AAC y M4A, OGG, Opus y WAV en su calida
 
 ### Last.fm
 
-**⚙ → EXTRAS → LAST.FM** (arriba, al lado de SIG, dice SCROBBLING cuando está conectado) anota en tu perfil de [Last.fm](https://www.last.fm) lo que escuchás en la radio, el CD y el DM-90. Primero lo que está sonando; el tema queda anotado cuando lo escuchaste más de la mitad o 4 minutos, y en la radio un minuto y medio (si una radio manda "Tema - Artista", Deck 90 le pregunta a Last.fm cuál es el artista y lo anota al derecho). Necesita una cuenta de API propia (gratis, en last.fm/api/account/create): pegás la API key y el secret, y autorizás a Deck 90 en la página de Last.fm. Lo que suena en la PC no se manda, porque Spotify y los demás reproductores ya lo anotan solos.
+**⚙ → EXTRAS → LAST.FM** (arriba, al lado de SIG, dice SCROBBLING cuando está conectado) anota en tu perfil de [Last.fm](https://www.last.fm) lo que escuchás en la radio, el CD y el DM-90. Primero lo que está sonando; el tema queda anotado cuando lo escuchaste más de la mitad o 4 minutos, y en la radio un minuto y medio (si una radio manda "Tema - Artista", Deck 90 averigua en MusicBrainz cuál es el artista y lo anota al derecho). Necesita una cuenta de API propia (gratis, en last.fm/api/account/create): pegás la API key y el secret, y autorizás a Deck 90 en la página de Last.fm. Lo que suena en la PC no se manda, porque Spotify y los demás reproductores ya lo anotan solos.
+
+### ListenBrainz
+
+**⚙ → EXTRAS → LISTENBRAINZ** anota lo mismo, en los mismos momentos, en tu perfil de [ListenBrainz](https://listenbrainz.org) (gratis y abierto, de los mismos de MusicBrainz). No pide cuenta de API: copiás el *User token* de listenbrainz.org/settings y lo pegás. Puede estar conectado solo o junto con Last.fm; la luz de SCROBBLING anda para los dos.
 
 ### Estéreo de auto, con radio por internet
 

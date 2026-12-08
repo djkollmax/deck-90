@@ -236,6 +236,10 @@
         <span class="seg-label">LAST.FM</span>
         <button data-v="setup" id="lfmBtn">CONECTAR</button>
       </div>
+      <div class="seg" data-group="listenbrainz" title="Anotar en tu perfil de ListenBrainz (gratis, sin cuenta de API) lo que suena en la radio, el CD y el DM-90">
+        <span class="seg-label long">LISTENBRAINZ</span>
+        <button data-v="setup" id="lbzBtn">CONECTAR</button>
+      </div>
       <div class="seg" data-group="backup" title="Una copia de tus ajustes (looks, C1–C3, ciudad, marco…) en un archivo, para otra PC o por las dudas">
         <span class="seg-label">AJUSTES</span>
         <button data-v="save">GUARDAR COPIA</button>
@@ -446,6 +450,25 @@
     <button type="button" id="lfmDone" class="jb-go" style="display:none">LISTO, YA AUTORICÉ</button>
     <button type="button" id="lfmOut" class="phone-off">DESCONECTAR</button>
     <div class="phone-help">Se anota cada tema escuchado más de la mitad (o 4 minutos; en la radio, un minuto y medio).
+      Spotify ya anota lo suyo, así que lo que suena en la PC no se manda.</div>
+  </div>
+</div>
+
+<!-- LISTENBRAINZ (7.10.48): the same, on ListenBrainz (ui/app/lastfm.js, electron/listenbrainz.js) -->
+<div id="lbzSetup" role="dialog" aria-label="ListenBrainz">
+  <div class="phone-card jb-card">
+    <div class="phone-head">LISTENBRAINZ · RADIO, CD Y DM-90 <button type="button" id="lbzClose" title="Cerrar (Esc)">✕</button></div>
+    <div class="lfm-state" id="lbzState"></div>
+    <div id="lbzKeys">
+      <label>USER TOKEN<input id="lbzToken" type="password" spellcheck="false" autocomplete="off" maxlength="64"></label>
+      <div class="phone-help">ListenBrainz es gratis y no pide cuenta de API: entrá a
+        <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">listenbrainz.org/settings</a>
+        (con tu usuario de MusicBrainz), copiá el <i>User token</i> y pegalo acá. Queda guardado solo en esta PC.</div>
+    </div>
+    <div class="jb-msg" id="lbzMsg"></div>
+    <button type="button" id="lbzGo" class="jb-go">CONECTAR</button>
+    <button type="button" id="lbzOut" class="phone-off">DESCONECTAR</button>
+    <div class="phone-help">Anota lo mismo que Last.fm y en los mismos momentos; podés tener los dos conectados.
       Spotify ya anota lo suyo, así que lo que suena en la PC no se manda.</div>
   </div>
 </div>

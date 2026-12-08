@@ -1,5 +1,5 @@
 'use strict';
-// ── LAST.FM (7.10.10): what Deck 90's own sources play goes to the person's Last.fm profile ──
+// ── LAST.FM (7.10.10) and LISTENBRAINZ (7.10.48): what Deck 90's own sources play goes to the person's profile ──
 // The radio (a song the station names as "Artist - Song", or "Song - Artist": 7.10.28 asks Last.fm which), the CD (a disc MusicBrainz knows) and the DM-90: "now
 // playing" once a song has played 5 s, and a scrobble when it ends having been heard more than half (or 4 minutes;
 // a radio song, whose length isn't known, 90 s). What the PC plays isn't sent: Spotify and the other players
@@ -13,6 +13,22 @@ async function lfmStatus() {
   return lfmState;
 }
 lfmStatus();
+// 7.10.48: ListenBrainz, beside Last.fm or instead of it (electron/listenbrainz.js): the same songs, at the same moments
+let lbzState = { signedIn: false, user: '', sent: 0, queued: 0 };
+async function lbzStatus() {
+  if (!window.listenbrainz) return lbzState;
+  lbzState = (await window.listenbrainz.status().catch(() => null)) || lbzState;
+  const b = lfmEl('lbzBtn'); if (b) { b.textContent = lbzState.signedIn ? lbzState.user.toUpperCase() : 'CONECTAR'; b.classList.toggle('on', lbzState.signedIn); }
+  return lbzState;
+}
+lbzStatus();
+const lfmAny = () => !!(lfmState.signedIn || lbzState.signedIn);
+// where a song goes: Last.fm and/or ListenBrainz, whichever is connected
+function lfmSend(what, t) {
+  if (lfmState.signedIn && window.lastfm) window.lastfm[what](t);
+  if (lbzState.signedIn && window.listenbrainz) window.listenbrainz[what](t).then(() => { if (what === 'scrobble') lbzState.sent++; }).catch(() => {});
+}
+const lfmWhere = () => [lfmState.signedIn && 'Last.fm', lbzState.signedIn && 'ListenBrainz'].filter(Boolean).join(' y ');
 // the song a source plays, as Last.fm wants it (artist and title), or null
 function lfmSong(src, info) {
   if (!src || !info) return null;
@@ -36,7 +52,7 @@ if (!lfmStations || typeof lfmStations !== 'object' || Array.isArray(lfmStations
 function lfmStationWay(name) { const t = lfmStations[lfmFold(name)]; return t && t.flip >= 2 && t.flip > t.as * 2 ? 'flip' : 'as'; }
 async function lfmOrder(c) {
   let r = null;
-  try { r = window.lastfm.order ? await window.lastfm.order(c.artist, c.title) : null; } catch (_) {}
+  try { r = window.lastfm && window.lastfm.order ? await window.lastfm.order(c.artist, c.title) : null; } catch (_) {}
   if (lfmCur !== c) return;
   let flip;
   if (r && (r.as > 0 || r.flip > 0)) {
@@ -55,8 +71,8 @@ async function lfmOrder(c) {
 const lfmEnough = c => c.dur > 30 ? c.heard >= Math.min(c.dur / 2, 240) : c.dur === 0 && c.heard >= 90;
 function lfmEnd(c) {
   if (!c || !lfmEnough(c) || c.order === 'asking') return;
-  window.lastfm.scrobble({ artist: c.artist, title: c.title, album: c.album, dur: c.dur, at: c.at });
-  lfmState.sent++;
+  lfmSend('scrobble', { artist: c.artist, title: c.title, album: c.album, dur: c.dur, at: c.at });
+  if (lfmState.signedIn) lfmState.sent++;
   lfmSentAt = Date.now();
 }
 // 7.10.11: SCROBBLING in the header, by SIG: shown while connected, lit while the song playing goes to Last.fm, a
@@ -64,14 +80,14 @@ function lfmEnd(c) {
 let lfmSentAt = 0;
 function lfmLed() {
   const g = lfmEl('lfmGroup'), led = lfmEl('ledLfm'); if (!g) return;
-  const on = !!(lfmState.signedIn && lfmCur && lfmCur.told), sent = Date.now() - lfmSentAt < 1500;
-  g.classList.toggle('show', !!lfmState.signedIn); g.classList.toggle('on', on || sent);
+  const any = lfmAny(), on = !!(any && lfmCur && lfmCur.told), sent = Date.now() - lfmSentAt < 1500, where = lfmWhere();
+  g.classList.toggle('show', any); g.classList.toggle('on', on || sent);
   led.classList.toggle('on', on && !sent); led.classList.toggle('sent', sent);
-  g.title = !lfmState.signedIn ? '' : sent ? 'Last.fm: anotado' : on ? 'Last.fm: ' + lfmCur.artist + ' – ' + lfmCur.title + (lfmEnough(lfmCur) ? ' (se anota al terminar)' : '')
-    : 'Last.fm: conectado como ' + lfmState.user + ' (anota la radio, el CD y el DM-90)';
+  g.title = !any ? '' : sent ? where + ': anotado' : on ? where + ': ' + lfmCur.artist + ' – ' + lfmCur.title + (lfmEnough(lfmCur) ? ' (se anota al terminar)' : '')
+    : [lfmState.signedIn && 'Last.fm: ' + lfmState.user, lbzState.signedIn && 'ListenBrainz: ' + lbzState.user].filter(Boolean).join(' · ') + ' (anota la radio, el CD y el DM-90)';
 }
 function lfmTick() {
-  if (!lfmState.signedIn || !window.lastfm) { lfmCur = null; return; }
+  if (!lfmAny() || !(window.lastfm || window.listenbrainz)) { lfmCur = null; return; }
   const src = typeof npSourceNow !== 'undefined' ? npSourceNow : null, now = Date.now();
   let info = null; try { info = src && src.info(); } catch (_) {}
   const song = lfmSong(src, info), key = song ? src.name + '|' + song.artist + '|' + song.title : '';
@@ -89,7 +105,7 @@ function lfmTick() {
   if (info.status === 'Playing') lfmCur.heard += Math.min(2, (now - lfmCur.seen) / 1000);
   lfmCur.seen = now; lfmCur.pos = info.pos || 0;
   if (lfmCur.order === 'asking' && lfmCur.heard >= 20) { lfmCur.order = 'done'; if (lfmCur.station && lfmStationWay(lfmCur.station) === 'flip') [lfmCur.artist, lfmCur.title] = [lfmCur.title, lfmCur.artist]; }   // no answer: the station's way
-  if (!lfmCur.told && lfmCur.order !== 'asking' && info.status === 'Playing' && lfmCur.heard >= 5) { lfmCur.told = true; window.lastfm.nowPlaying({ artist: lfmCur.artist, title: lfmCur.title, album: lfmCur.album, dur: lfmCur.dur }); }
+  if (!lfmCur.told && lfmCur.order !== 'asking' && info.status === 'Playing' && lfmCur.heard >= 5) { lfmCur.told = true; lfmSend('nowPlaying', { artist: lfmCur.artist, title: lfmCur.title, album: lfmCur.album, dur: lfmCur.dur }); }
 }
 setInterval(() => { lfmTick(); lfmLed(); }, 1000);
 window.addEventListener('beforeunload', () => { if (lfmCur) lfmEnd(lfmCur); });
@@ -134,11 +150,49 @@ async function lfmFinish() {
 }
 lfmEl('lfmGo').addEventListener('click', lfmBegin);
 lfmEl('lfmDone').addEventListener('click', lfmFinish);
-lfmEl('lfmOut').addEventListener('click', async () => { await window.lastfm.signOut(); await lfmStatus(); lfmCur = null; lfmShow(''); toast('LAST.FM · <span>desconectado</span>', 1600); });
+lfmEl('lfmOut').addEventListener('click', async () => { await window.lastfm.signOut(); await lfmStatus(); if (!lfmAny()) lfmCur = null; lfmShow(''); toast('LAST.FM · <span>desconectado</span>', 1600); });
 lfmEl('lfmClose').addEventListener('click', () => lfmSetup(false));
 lfmEl('lfmSetup').addEventListener('click', e => { if (e.target.id === 'lfmSetup') lfmSetup(false); });
 lfmEl('lfmSetup').addEventListener('keydown', e => {
   e.stopPropagation();
   if (e.key === 'Escape') { e.preventDefault(); lfmSetup(false); }
   else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); lfmBegin(); }
+});
+
+// ── ListenBrainz's dialog (⚙ → EXTRAS → LISTENBRAINZ), 7.10.48: the person's token, pasted once ──
+async function lbzSetup(on) {
+  lfmEl('lbzSetup').classList.toggle('show', on);
+  if (!on) return;
+  await lbzStatus();
+  lbzShow('');
+  if (!lbzState.signedIn) setTimeout(() => lfmEl('lbzToken').focus(), 50);
+}
+function lbzShow(msg) {
+  const s = lbzState;
+  lfmEl('lbzState').innerHTML = !window.listenbrainz ? 'ListenBrainz anda en el programa instalado'
+    : s.signedIn ? 'Conectado como <b>' + s.user.replace(/[<>&]/g, '') + '</b> · ' + s.sent.toLocaleString('es-AR') + ' temas anotados' + (s.queued ? ' · ' + s.queued + ' esperando internet' : '')
+    : 'Sin conectar';
+  lfmEl('lbzKeys').style.display = s.signedIn ? 'none' : '';
+  lfmEl('lbzGo').style.display = s.signedIn ? 'none' : '';
+  lfmEl('lbzOut').style.display = s.signedIn ? '' : 'none';
+  lfmEl('lbzMsg').textContent = msg || '';
+}
+async function lbzConnect() {
+  if (!window.listenbrainz) return;
+  lbzShow('Preguntando a ListenBrainz…');
+  const r = await window.listenbrainz.connect(lfmEl('lbzToken').value).catch(e => ({ error: e.message }));
+  lfmEl('lbzToken').value = '';
+  await lbzStatus();
+  if (!r || r.error) { lbzShow('⚠ ' + (r && r.error || 'No pude conectar')); return; }
+  lbzShow('');
+  toast('LISTENBRAINZ · <span>conectado</span> como ' + String(r.user).replace(/[<>&]/g, ''), 2200);
+}
+lfmEl('lbzGo').addEventListener('click', lbzConnect);
+lfmEl('lbzOut').addEventListener('click', async () => { await window.listenbrainz.signOut(); await lbzStatus(); if (!lfmAny()) lfmCur = null; lbzShow(''); toast('LISTENBRAINZ · <span>desconectado</span>', 1600); });
+lfmEl('lbzClose').addEventListener('click', () => lbzSetup(false));
+lfmEl('lbzSetup').addEventListener('click', e => { if (e.target.id === 'lbzSetup') lbzSetup(false); });
+lfmEl('lbzSetup').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Escape') { e.preventDefault(); lbzSetup(false); }
+  else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); lbzConnect(); }
 });

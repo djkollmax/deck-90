@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { readJson, writeJson } = require('../electron/jsonfile.js');
 const { createLastfm } = require('../electron/lastfm.js');
+const { createListenbrainz } = require('../electron/listenbrainz.js');
 const { localAddress } = require('../electron/remote.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deck90-main-'));
@@ -116,4 +117,52 @@ test('Last.fm keeps its key, secret and session sealed', async () => {
   const text = fs.readFileSync(path.join(d, 'lastfm.json'), 'utf8');
   assert.ok(!/k{32}|s{32}|sess-1/.test(text), 'sealed at once: ' + text);
   assert.deepEqual([lfm.status().hasKey, lfm.status().signedIn, lfm.status().user], [true, true, 'damian']);
+});
+
+// 7.10.48: ListenBrainz: the token checked and kept, playing now, listens that wait for the internet and go together,
+// and a token ListenBrainz stops taking signs out without losing the listens
+test('ListenBrainz: the token, playing now, listens kept while offline and sent together', async () => {
+  const asked = []; let online = true, valid = true;
+  const net = { fetch: async (url, o) => {
+    asked.push({ url, auth: o.headers.Authorization, body: o.body ? JSON.parse(o.body) : null });
+    if (!online) throw new Error('offline');
+    if (!valid) return { ok: false, status: 401, json: async () => ({ code: 401, error: 'Invalid authorization token.' }) };
+    if (url.endsWith('validate-token')) return { ok: true, json: async () => ({ valid: true, user_name: 'damian' }) };
+    return { ok: true, json: async () => ({ status: 'ok' }) };
+  } };
+  const d = fs.mkdtempSync(path.join(dir, 'lbz-'));
+  const tok = '0123abcd-4567-89ab-cdef-0123456789ab';
+  const lbz = createListenbrainz({ net, dir: d, log: () => {}, version: '7.10.48' });
+  assert.match((await lbz.connect('no es un token')).error, /36 letras/);
+  assert.deepEqual(await lbz.connect(tok), { ok: true, user: 'damian' });
+  assert.equal(asked.at(-1).auth, 'Token ' + tok);
+  assert.deepEqual(lbz.status(), { signedIn: true, user: 'damian', sent: 0, queued: 0 });
+  await lbz.nowPlaying({ artist: 'Soda Stereo', title: 'Persiana americana', album: 'Signos', dur: 290 });
+  const now = asked.at(-1).body;
+  assert.equal(now.listen_type, 'playing_now');
+  assert.deepEqual(now.payload[0].track_metadata, { artist_name: 'Soda Stereo', track_name: 'Persiana americana', release_name: 'Signos',
+    additional_info: { media_player: 'Deck 90', submission_client: 'Deck 90', submission_client_version: '7.10.48', duration_ms: 290000 } });
+  online = false;
+  await lbz.scrobble({ artist: 'A', title: 'Uno', at: 1.7e9 });
+  await lbz.scrobble({ artist: 'A', title: 'Dos', at: 1.7e9 + 200 });
+  assert.equal(lbz.status().queued, 2, 'kept while offline');
+  online = true;
+  await lbz.scrobble({ artist: 'A', title: 'Tres', at: 1.7e9 + 400 });
+  const sent = asked.at(-1).body;
+  assert.equal(sent.listen_type, 'import');
+  assert.deepEqual(sent.payload.map(l => [l.track_metadata.track_name, l.listened_at]), [['Uno', 1.7e9], ['Dos', 1.7e9 + 200], ['Tres', 1.7e9 + 400]]);
+  assert.deepEqual([lbz.status().queued, lbz.status().sent], [0, 3]);
+  assert.equal(fs.readFileSync(path.join(d, 'listenbrainz.json'), 'utf8').includes(tok), true, 'kept (no seal in a test)');
+  valid = false;
+  await lbz.scrobble({ artist: 'A', title: 'Cuatro', at: 1.7e9 + 600 });
+  assert.deepEqual([lbz.status().signedIn, lbz.status().queued], [false, 1], 'signed out, the listen kept for a new token');
+});
+
+test('which way round a song goes: MusicBrainz with no Last.fm key at all (ListenBrainz alone)', async () => {
+  const asked = [];
+  const net = { fetch: async url => { asked.push(url); const q = decodeURIComponent(url); return { ok: true, json: async () => ({ count: /artist:"Song"/.test(q) ? 0 : 7 }) }; } };
+  const d = fs.mkdtempSync(path.join(dir, 'lfm-'));
+  const lfm = createLastfm({ net, dir: d, log: () => {}, open: () => {}, gap: 0 });
+  assert.deepEqual(await lfm.order('Artist', 'Song'), { as: 700, flip: 0 });
+  assert.ok(asked.every(u => u.includes('musicbrainz.org')));
 });

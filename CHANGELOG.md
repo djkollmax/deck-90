@@ -1,5 +1,18 @@
 # Changelog
 
+## 7.10.48
+
+### Added
+- ListenBrainz, beside Last.fm or instead of it (as Spotless 2.3.0): the radio's, the CD's and the DM-90's songs go to
+  the person's ListenBrainz profile at the same moments (playing now after 5 s, a listen after half the song, 4 minutes,
+  or 90 s of radio). ⚙ → EXTRAS → LISTENBRAINZ takes the user token from listenbrainz.org/settings (no API account),
+  checked with `validate-token` and kept sealed in `listenbrainz.json`; listens wait there while offline and go
+  together (`import`); a token ListenBrainz stops taking signs out and keeps them (`electron/listenbrainz.js`). The
+  SCROBBLING lamp lights for either.
+
+### Changed
+- A radio's "Song - Artist" is turned by MusicBrainz with no Last.fm key at all (ListenBrainz alone).
+
 ## 7.10.47
 
 ### Fixed
