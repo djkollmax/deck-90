@@ -1,5 +1,13 @@
 # Novedades
 
+## 7.10.49 — 2026-12-11
+
+### Nuevo
+- **La tapa del tema que pasa la radio.** Cuando la radio dice qué tema suena, el encabezado muestra la tapa de su
+  disco al lado del tema; con el mouse encima (o un clic) se ve grande, con el disco, el año y la radio. Solo aparece
+  cuando coincide con lo que dijo la radio: no salen tapas de otro tema, ni de un remix o una versión en vivo si la
+  radio pasa el original. Las tapas salen del catálogo de Apple, sin cuenta.
+
 ## 7.10.48 — 2026-12-07
 
 ### Nuevo

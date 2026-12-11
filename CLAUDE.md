@@ -17,7 +17,7 @@ wants it done then (see Shared names).
 
 - `electron/`: the main process. `main.js` (window, IPC, the network the page may not reach), `media.ps1` (the
   Windows bridge: now playing, volume keys, the CD drive through MCI), `mpris.js` (the same on Linux),
-  `radioproxy.js` (the radio through a local proxy that reads the song and bitrate), `cdnames.js`
+  `radioproxy.js` (the radio through a local proxy that reads the song and bitrate), `covers.js` (the radio song's cover, iTunes Search), `cdnames.js`
   (MusicBrainz), `jellyfin.js` (the DM-90's Jellyfin server: sign-in, the music library, a song's stream),
   `localmusic.js` (the DM-90's PC and USB sources: folders, drives plugged in, answering as Jellyfin does) with `tags.js`
   (a music file's tags from its headers),

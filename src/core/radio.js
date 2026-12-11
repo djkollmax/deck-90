@@ -224,6 +224,18 @@ const radioQuality = st => {
   return (codec + (kbps ? ' ' + kbps : '')).trim();
 };
 const radioSong = () => radioMeta.id === radioTry && radioPlaying() ? radioMeta.title : '';
+// 7.10.49: the cover of the song the station says (electron/covers.js: iTunes Search), with the record's album and
+// year: { url, data, artist, title, album, year }, null while there's none. Asked once per song; it comes a moment
+// after the song, through a 'radio' event
+const radioArt = () => radioMeta.id === radioTry && radioPlaying() && radioMeta.art || null;
+function radioCoverAsk() {
+  radioMeta.art = null;
+  const id = radioMeta.id, said = radioMeta.title;
+  if (!said || !window.radio || !window.radio.cover) return;
+  window.radio.cover(said, radioNow ? radioNow.cc || '' : '').then(c => {
+    if (c && c.data && radioMeta.id === id && radioMeta.title === said) { radioMeta.art = c; deck.emit('radio'); }
+  }).catch(() => {});
+}
 if (window.radio && window.radio.onMeta) window.radio.onMeta(m => {
   if (!m || String(m.id) !== String(radioTry)) return;           // an earlier station's
   if (m.codec) radioMeta.codec = m.codec;
@@ -233,8 +245,10 @@ if (window.radio && window.radio.onMeta) window.radio.onMeta(m => {
   if (typeof m.title === 'string') {
     // "Artist - Song" as the station writes it; an ad or the station's own name says nothing
     const t = m.title.trim(), st = radioNow;
+    const was = radioMeta.title;
     radioMeta.title = !t || (st && t.toLowerCase().replace(/\W/g, '') === st.name.toLowerCase().replace(/\W/g, '')) ? '' : t;
     if (radioMeta.title) radioLog('song ' + (st ? st.name : '') + ': ' + radioMeta.title.slice(0, 120));
+    if (radioMeta.title !== was) radioCoverAsk();
   }
   const st = radioNow;
   if (st && (radioMeta.codec || radioMeta.kbps)) { st.codec = radioMeta.codec || st.codec || ''; st.kbps = radioMeta.kbps || st.kbps || 0; }

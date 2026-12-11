@@ -67,7 +67,7 @@ function npBigFill() {
   if (el('npBigImg').getAttribute('src') !== np.cover) el('npBigImg').src = np.cover;
   el('npBigTitle').textContent = np.title || '';
   el('npBigArtist').textContent = np.artist || '';
-  el('npBigAlbum').textContent = [np.album, np.year].filter(Boolean).join(' · ');
+  el('npBigAlbum').textContent = [np.record || np.album, np.year].filter(Boolean).join(' · ');   // 7.10.49: the radio's song: its record
   el('npBigQuality').textContent = np.quality || '';
 }
 function npBigShow(on, pinned) {
@@ -121,7 +121,7 @@ function npSourcesTick() {
     for (const s of npSources) { let i = null; try { i = s.info(); } catch (_) {} if (i && i.status === want) { pick = s; info = i; break; } }
     if (pick) break;
   }
-  const key = pick ? pick.name + '|' + info.title + '|' + info.artist + '|' + info.status : '', changed = key !== npSourceKey;
+  const key = pick ? pick.name + '|' + info.title + '|' + info.artist + '|' + info.status + '|' + (info.cover || '').length : '', changed = key !== npSourceKey;   // 7.10.49: a cover that comes later
   if (!changed && !pick) return;
   const was = npSourceNow;
   npSourceNow = pick; npSourceKey = key;
@@ -132,7 +132,8 @@ function npSourcesTick() {
   if (!('mediaSession' in navigator) || (!changed && was === pick)) return;
   try {
     if (pick) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: info.title || '', artist: info.artist || '', album: info.album || '' });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: info.title || '', artist: info.artist || '', album: info.album || '',
+        artwork: info.cover ? [{ src: info.cover, sizes: '600x600' }] : [] });   // 7.10.49: on Windows' media overlay too
       navigator.mediaSession.playbackState = info.status === 'Playing' ? 'playing' : 'paused';
       const go = c => () => { if (npSourceNow) npSourceNow.cmd(c); };
       navigator.mediaSession.setActionHandler('play', go('play'));

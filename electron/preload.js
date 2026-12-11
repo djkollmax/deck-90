@@ -121,5 +121,6 @@ contextBridge.exposeInMainWorld('radio', {
   // 7.9.3: the stream through Deck 90's local proxy, and what the station says (song, format, bitrate)
   proxy: (u, id) => ipcRenderer.invoke('radio-proxy', String(u).slice(0, 1200), String(id).slice(0, 20)),
   onMeta: cb => ipcRenderer.on('radio-meta', (e, m) => cb(m)),
+  cover: (said, cc) => ipcRenderer.invoke('radio-cover', String(said || '').slice(0, 300), String(cc || '').slice(0, 2)),   // 7.10.49: the song's cover
 });
 contextBridge.exposeInMainWorld('appLog', msg => ipcRenderer.send('app-log', String(msg).slice(0, 800)));

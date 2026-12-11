@@ -6,11 +6,13 @@
 //   /gone      404: a station that's gone
 //   /ogg       an Ogg FLAC stream with no ICY titles, each song a new stream in it whose comments name it (7.10.28)
 //   /flac      an Ogg FLAC stream that names nothing, as Radio Paradise's; /rp?chan=n says its song, as RP's page does
+//   /itunes?term=  iTunes Search's answer for the songs of /s (7.10.49), their covers under /art/
 // drop() breaks off the streams playing now; down(ms) answers 503 for a while (a station that's off the air).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const TONE = fs.readFileSync(path.join(here, '..', 'fixtures', 'tone.mp3'));
@@ -21,6 +23,12 @@ export const RP_SONG = { artist: 'Grupo Imaginario', title: 'Canción del Paraí
 // 7.10.39: an HLS station: three pieces of 2 s of a tone (AAC in MPEG-TS), served as a live list that moves on
 const HLS = [0, 1, 2].map(i => fs.readFileSync(path.join(here, '..', 'fixtures', 'hls', 'seg' + i + '.ts')));
 
+// 7.10.49: a 16×16 red PNG, the pretend record's cover
+const crc = b => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; };
+const chunk = (t, d) => { const h = Buffer.alloc(4); h.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([h, td, c]); };
+const IHDR = Buffer.alloc(13); IHDR.writeUInt32BE(16, 0); IHDR.writeUInt32BE(16, 4); IHDR[8] = 8; IHDR[9] = 2;
+export const RED = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', IHDR),
+  chunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: 16 }, () => Buffer.from([0, ...Array(16).fill([220, 30, 40]).flat()]))))), chunk('IEND', Buffer.alloc(0))]);
 
 export function startStation() {
   const live = new Set();
@@ -41,6 +49,16 @@ export function startStation() {
       res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': TONE.length });
       res.end(TONE); return;
     }
+    if (req.url.startsWith('/itunes?')) {                    // 7.10.49: iTunes Search: each song's record, a live take first
+      const term = new URL(req.url, 'http://x').searchParams.get('term') || '', i = SONGS.findIndex(s => s.replace(' - ', ' ') === term);
+      const [artistName, trackName] = i < 0 ? ['', ''] : SONGS[i].split(' - '), base = 'http://' + req.headers.host;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ results: i < 0 ? [] : [
+        { artistName, trackName: trackName + ' (En Vivo)', collectionName: 'En vivo en Obras', releaseDate: '1994-05-01T07:00:00Z', artworkUrl100: base + '/art/live/' + i + '/100x100bb.png' },
+        { artistName, trackName, collectionName: 'Disco de prueba', releaseDate: '1990-01-01T08:00:00Z', artworkUrl100: base + '/art/' + i + '/100x100bb.png' }] }));
+      return;
+    }
+    if (req.url.startsWith('/art/')) { res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(RED); return; }
     if (req.url.startsWith('/rp?')) {                        // 7.10.28: Radio Paradise's page
       const chan = new URL(req.url, 'http://x').searchParams.get('chan');
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(Object.assign({ time: 120, chan }, RP_SONG))); return;

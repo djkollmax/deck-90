@@ -6,11 +6,13 @@ import { launch } from './lib/app.mjs';
 import { startStation, SONGS } from './lib/station.mjs';
 
 let station, d;
+const until = async (f, ms, what) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise(r => setTimeout(r, 250))) { const v = await f(); if (v) return v; } assert.fail('waited ' + ms + ' ms for ' + what); };
 const tunerShows = () => d.win.evaluate(() => { const r = tuner.getState().radio; return { name: r.name, text: r.text, quality: r.quality }; });
 
 before(async () => {
   station = await startStation();
   process.env.DECK90_RP_API = station.base + '/rp?chan=';         // 7.10.28: Radio Paradise's page, pretended
+  process.env.DECK90_ITUNES = station.base + '/itunes';           // 7.10.49: iTunes Search, pretended
   d = await launch({ station });
   await d.win.evaluate(base => {
     radioMem.FM1[0] = { name: 'Test FM', freq: '99.1', q: 'Test FM', cc: 'AR', url: base + '/s' };
@@ -123,6 +125,23 @@ test('radio songs go to the header and the history; the deck keys go through the
   await d.win.evaluate(() => npSourceNow.cmd('play')); await d.wait(3000);
   assert.equal(await d.win.evaluate(() => radioPlaying() && radioMem.slot), 2);
   assert.ok(!(await d.cmds()).some(c => /^(play|pause|toggle|next|prev)$/.test(c)), 'the PC player is left alone');
+});
+
+// 7.10.49
+test('a radio song\'s cover comes to the header, the studio take, and big with its record and the station', async () => {
+  await d.win.evaluate(() => tunerKey('m1'));
+  const c = await until(() => d.win.evaluate(() => {
+    const a = radioArt();
+    return a && el('npCover').classList.contains('on') && el('npCover').src === a.data ? { album: a.album, year: a.year, url: a.url, src: a.data.slice(0, 22), song: radioSong() } : null;
+  }), 20000, 'a cover in the header');
+  assert.equal(c.album, 'Disco de prueba'); assert.equal(c.year, '1990');
+  assert.match(c.url, /\/art\/\d\/600x600bb\.png$/, 'the studio take, at 600 px');
+  assert.equal(c.src, 'data:image/png;base64,');
+  assert.match(await d.win.evaluate(() => el('npArtist').textContent), /Test FM 99\.1/, 'the station still in the header');
+  await d.win.evaluate(() => el('npCover').click());
+  const big = await d.win.evaluate(() => ({ on: el('npBig').classList.contains('on'), album: el('npBigAlbum').textContent, q: el('npBigQuality').textContent }));
+  assert.ok(big.on); assert.equal(big.album, 'Disco de prueba · 1990'); assert.match(big.q, /TEST FM 99\.1/);
+  await d.win.evaluate(() => npBigShow(false));
 });
 
 // 7.10.28

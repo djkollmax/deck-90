@@ -279,9 +279,10 @@ npSource('radio', () => {
   if (!on) return tunerHeld && !radioPlaying() ? { app: 'Deck 90 · Radio', title: tunerHeld.name, artist: '', album: tunerHeld.freq ? radioMem.band + ' ' + tunerHeld.freq : radioMem.band, status: 'Paused', pos: 0, dur: 0, at: Date.now() } : null;
   tunerHeld = null;
   const song = radioSong(), m = /^(.+?) - (.+)$/.exec(song || '');
-  const station = st.name + (st.freq ? ' ' + st.freq : '');
+  const station = st.name + (st.freq ? ' ' + st.freq : ''), art = radioArt();
+  // 7.10.49: with its cover; the big cover says the record's album and year, and the station where the quality goes
   return { app: 'Deck 90 · Radio', title: m ? m[2] : song || st.name, artist: m ? m[1] : song ? '' : radioPlace(st, true), album: station,
-    status: 'Playing', pos: 0, dur: 0, at: Date.now() };
+    status: 'Playing', pos: 0, dur: 0, at: Date.now(), cover: art ? art.data : '', record: art ? art.album : '', year: art ? art.year : '', quality: art ? station.toUpperCase() : '' };
 }, c => {
   if (c === 'prev' || c === 'next') {
     const list = radioMem[radioMem.band], from = (radioMem.slot || 1) - 1;

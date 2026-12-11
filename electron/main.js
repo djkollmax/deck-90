@@ -743,6 +743,13 @@ ipcMain.handle('cd-names', async (e, info) => {
   const tracks = (Array.isArray(info.tracks) ? info.tracks : []).slice(0, 99).map(t => ({ n: t.n | 0, audio: !!t.audio, start: t.start | 0 }));
   try { return await cdNames.lookup({ tracks, leadout: info.leadout | 0 }); } catch (err) { mlog('cd names: ' + (err && err.message || err)); return null; }
 });
+// 7.10.49: the cover of the song a station says (covers.js, iTunes Search), as a data URL with its album and year
+let covers = null;
+ipcMain.handle('radio-cover', async (e, said, cc) => {
+  if (!fromWin(e)) return null;
+  if (!covers) covers = require('./covers').createCovers({ net, log: mlog, agent: 'Deck90/' + app.getVersion() + ' ( https://github.com/djkollmax/deck-90 )' });
+  try { return await covers.find(String(said || '').slice(0, 300), String(cc || '').slice(0, 2)); } catch (err) { mlog('cover: ' + (err && err.message || err)); return null; }
+});
 // 7.10.17: the disc's cover (Cover Art Archive), once MusicBrainz knows the disc
 ipcMain.handle('cd-cover', async (e, release) => {
   if (!fromWin(e)) return '';

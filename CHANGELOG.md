@@ -1,5 +1,17 @@
 # Changelog
 
+## 7.10.49
+
+### Added
+- The radio's covers (as Deck 90 for Android 0.1.66–0.1.68): the song a station says ("Artist - Song", ICY or Radio
+  Paradise's page) is looked up in Apple's iTunes Search from the main process (`electron/covers.js`; the station's
+  country store, then the US one, then the first artist alone when a half names several), and a result counts only
+  when its artist and song are the two halves of what was said, either way round. Live takes, remixes, extended mixes,
+  reworks, demos and acoustic takes count only when the station said so; on a tie the oldest record wins. The picture
+  (600 px, Apple's image servers only) reaches the page as a data URL. The header shows it beside the song, and big
+  (hover or click) with the record's album and year and the station; Media Session gets it as artwork. Each song is
+  asked once (100 kept). The radio test checks it against a pretend iTunes.
+
 ## 7.10.48
 
 ### Added
