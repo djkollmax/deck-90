@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.10.50
+
+### Changed
+- FM2 is the world's music now (Damián's choice, as Deck 90 for Android 0.1.70–0.1.71), eight memories: classical at
+  its best, Czech Radio's D-dur lossless (FLAC, CESNET's relay) and WFMT Chicago (AAC 256); country, WSM 650 Nashville,
+  SomaFM Boot Liquor (MP3 320) and 1.FM Classic Country (MP3 256); rock, RADIO BOB!, Radio ROKS Classic Rock (Kyiv,
+  MP3 320) and SomaFM Left Coast 70s (MP3 320). Each keeps its Radio Browser name for when its address stops answering,
+  and its city for the display (Prague, Chicago, Nashville, San Francisco, Kyiv). A profile with Buenos Aires' FM2
+  gets them once (`radioMem.v` 3): the first eight places, and a station kept there by hand moves to the first free
+  place after them. Buenos Aires' FM2 is `RADIO_FM2_BEFORE`, what the 7.10.39 replacements still point to.
+
 ## 7.10.49
 
 ### Added

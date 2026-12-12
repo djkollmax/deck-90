@@ -53,7 +53,7 @@ test('a station only on the internet shows its name big and no needle', async ()
 });
 
 test('the needle points at the frequency on the dial', async () => {
-  for (const [band, slot] of [['FM2', 1], ['FM2', 5], ['AM', 1], ['AM', 6]]) {
+  for (const [band, slot] of [['FM1', 1], ['FM1', 5], ['AM', 1], ['AM', 6]]) {
     await d.win.evaluate(([b, s]) => { tunerBand(b); radioMemory(s); }, [band, slot]);
     await d.wait(1500);
     const [want, read] = await d.win.evaluate(() => {
@@ -308,6 +308,7 @@ test('7.10.39: the stations that came with Deck 90 and stopped working become th
     const r = JSON.parse(localStorage.getItem('deck90-radio') || JSON.stringify(radioMem));
     r.FM2[0] = { name: 'Con Vos', freq: '89.9', q: 'Con Vos', cc: 'AR', url: 'https://example.invalid/convos', hq: 1 };
     r.FM2[3] = { name: 'Delta', freq: '90.3', q: 'Delta 90.3', cc: 'AR', url: 'https://cdn.instream.audio/:9069/stream' };
+    r.FM2[4] = { name: 'Blue', freq: '100.7', q: 'Blue 100.7', cc: 'AR' };   // 7.10.50: FM2 isn't Buenos Aires' any more
     r.AM[1] = { name: 'Radio 10', freq: '710', q: 'Radio 10', cc: 'AR' };
     r.FM5[0] = { name: 'Mother Earth', freq: '', q: 'Mother Earth Radio', cc: 'DE', url: 'https://motherearth.streamserver24.com/listen/motherearth/motherearth' };
     r.FM1[7] = { name: 'Mother Earth', freq: '', q: 'Mother Earth Radio', cc: 'DE', url: 'x' };   // moved by the person: replaced too
@@ -322,5 +323,25 @@ test('7.10.39: the stations that came with Deck 90 and stopped working become th
   assert.deepEqual(m.fm5, ['FluxFM', 'Jazzradio', 'VeniceClassic', 'ChillHop']);
   assert.equal(m.moved, 'FluxFM');
   assert.equal(m.kept, 'Radio Con Vos 89.9');
+  assert.deepEqual(d.errors(), []);
+});
+
+// 7.10.50: FM2 is the world's classical, country and rock now; a profile with Buenos Aires' gets them once in its
+// first eight places, and a station kept there by hand moves to the first free place after them
+test('7.10.50: FM2 becomes the world\'s stations once, what was kept by hand stays', async () => {
+  await d.win.evaluate(() => {
+    const r = JSON.parse(localStorage.getItem('deck90-radio') || JSON.stringify(radioMem));
+    r.v = 2;
+    r.FM2 = [{ name: 'Urbana', freq: '104.3', q: 'Urbana Play 104.3', cc: 'AR' }, { name: 'Clásica', freq: '96.7', q: 'Nacional Clasica', cc: 'AR' },
+      { name: 'Mía', freq: '', q: 'Mi radio', cc: 'AR', url: 'https://example.invalid/mia' }, { name: 'Delta', freq: '90.3', q: 'Delta 90.3', cc: 'AR' },
+      null, null, null, null, null, { name: 'Mitre', freq: '790', q: 'Radio Mitre', cc: 'AR' }, null, null];
+    localStorage.setItem('deck90-radio', JSON.stringify(r));
+  });
+  await d.win.reload(); await d.wait(2500);
+  const m = await d.win.evaluate(() => ({ names: radioMem.FM2.map(s => s && s.name), v: radioMem.v, place: radioPlace(radioMem.FM2[2], true) }));
+  assert.deepEqual(m.names, ['CRo D-dur', 'WFMT Chicago', 'WSM 650', 'Boot Liquor', '1.FM Country', 'Radio BOB!', 'ROKS Classic', 'Left Coast', 'Mía', 'Mitre', null, null]);
+  assert.equal(m.v, 3); assert.equal(m.place, 'NASHVILLE, USA');
+  await d.win.reload(); await d.wait(2000);                                         // once: Mía stays where it went
+  assert.equal(await d.win.evaluate(() => radioMem.FM2[8] && radioMem.FM2[8].name), 'Mía');
   assert.deepEqual(d.errors(), []);
 });

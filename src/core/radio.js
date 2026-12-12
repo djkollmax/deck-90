@@ -16,9 +16,25 @@ const RADIO_DEFAULTS = [
   { name: 'Metro', freq: '95.1', q: 'Metro 95', cc: 'AR' }, { name: 'Rock & Pop', freq: '95.9', q: 'Rock & Pop', cc: 'AR' },
   { name: 'La 100', freq: '99.9', q: 'La 100', cc: 'AR' }, { name: 'Vorterix', freq: '92.1', q: 'Vorterix', cc: 'AR' },
 ];
-// FM2 (7.8.4): Buenos Aires by genre: talk, classical, jazz, electronic, the 80s, rock. 7.10.39: Urbana Play instead
-// of Con Vos (its stream now answers only its own site's player); Delta's stream is HLS now; Blue is "Blue FM 100.7"
+// FM2 (7.10.50, Damián's choice, as Deck 90 for Android 0.1.70): the world's music. Two of its best classical
+// stations at their best, Czech Radio's D-dur lossless (FLAC, CESNET's relay) and Chicago's WFMT (AAC 256); three of
+// country, Nashville's WSM 650 (the Grand Ole Opry's), SomaFM's Boot Liquor (MP3 320), 1.FM's Classic Country (MP3
+// 256); three of rock, Germany's RADIO BOB!, Kyiv's ROKS Classic Rock (MP3 320), SomaFM's Left Coast 70s (MP3 320).
+// Each with its Radio Browser name, for when its address stops answering
 const RADIO_FM2 = [
+  { name: 'CRo D-dur', freq: '', q: 'Czech Radio ČRo D-dur', cc: 'CZ', url: 'http://amp.cesnet.cz:8000/cro-d-dur.flac' },
+  { name: 'WFMT Chicago', freq: '', q: 'WFMT Classical AAC 256', cc: 'US', url: 'https://wfmt.streamguys1.com/main-source' },
+  { name: 'WSM 650', freq: '', q: 'WSM Radio', cc: 'US', url: 'https://ais-sa8.cdnstream1.com/3666_96.aac' },
+  { name: 'Boot Liquor', freq: '', q: 'SomaFM Boot Liquor (320k MP3)', cc: 'US', url: 'https://ice2.somafm.com/bootliquor-320-mp3' },
+  { name: '1.FM Country', freq: '', q: '1.FM - Classic Country Radio', cc: 'CH', url: 'http://strm112.1.fm/ccountry_mobile_mp3' },
+  { name: 'Radio BOB!', freq: '', q: 'RADIO BOB', cc: 'DE', url: 'https://streams.radiobob.de/bob-national/mp3-192/streams.radiobob.de/' },
+  { name: 'ROKS Classic', freq: '', q: 'Radio ROKS Classic Rock', cc: 'UA', url: 'https://online.radioroks.ua/RadioROKS_ClassicRock_HD' },
+  { name: 'Left Coast', freq: '', q: 'SomaFM Left Coast 70s (320k MP3)', cc: 'US', url: 'https://ice6.somafm.com/seventies-320-mp3' },
+];
+// FM2 until 7.10.49 (7.8.4): Buenos Aires by genre: talk, classical, jazz, electronic, the 80s, rock. 7.10.39: Urbana
+// Play instead of Con Vos (its stream now answers only its own site's player); Delta's stream is HLS now; Blue is
+// "Blue FM 100.7". What the 7.10.39 replacements still point to
+const RADIO_FM2_BEFORE = [
   { name: 'Urbana', freq: '104.3', q: 'Urbana Play 104.3', cc: 'AR', url: 'https://live-ar1.cdnrad.com/hls/radio-285/live.m3u8' },
   { name: 'Clásica', freq: '96.7', q: 'Nacional Clasica', cc: 'AR' },
   { name: 'Blackie', freq: '89.1', q: 'Blackie', cc: 'AR' },
@@ -75,13 +91,14 @@ const RADIO_CITY = { Aspen: 'BS AS', Metro: 'BS AS', 'Rock & Pop': 'BS AS', 'La 
   'AM 750': 'BS AS', FluxFM: 'BERLIN', Jazzradio: 'BERLIN', ChillHop: 'BERLIN', VeniceClassic: 'VENICE',
   Continental: 'BS AS', Rivadavia: 'BS AS', 'Radio Nacional': 'BS AS', 'La Red': 'BS AS', 'Ibiza Global': 'IBIZA',
   'Heart 80s': 'LONDON', 'Groove Salad': 'S. FRANCISCO', FIP: 'PARIS', 'FIP Jazz': 'PARIS', KEXP: 'SEATTLE',
-  'Mother Earth': 'HAMBURG', 'ME Jazz': 'HAMBURG', 'ME Klassik': 'HAMBURG', 'ME Instrum.': 'HAMBURG', 'Jazz24': 'SEATTLE' };
+  'Mother Earth': 'HAMBURG', 'ME Jazz': 'HAMBURG', 'ME Klassik': 'HAMBURG', 'ME Instrum.': 'HAMBURG', 'Jazz24': 'SEATTLE',
+  'CRo D-dur': 'PRAGUE', 'WFMT Chicago': 'CHICAGO', 'WSM 650': 'NASHVILLE', 'Boot Liquor': 'S. FRANCISCO', 'Left Coast': 'S. FRANCISCO', 'ROKS Classic': 'KYIV' };   // 7.10.50
 const RADIO_LONG = { 'BS AS': 'BUENOS AIRES', 'S. FRANCISCO': 'SAN FRANCISCO' };
 const RADIO_COUNTRY = { AR: 'ARGENTINA', UY: 'URUGUAY', CL: 'CHILE', BR: 'BRAZIL', PY: 'PARAGUAY', BO: 'BOLIVIA', PE: 'PERU',
   CO: 'COLOMBIA', VE: 'VENEZUELA', EC: 'ECUADOR', MX: 'MEXICO', CU: 'CUBA', US: 'USA', CA: 'CANADA', ES: 'SPAIN',
   PT: 'PORTUGAL', FR: 'FRANCE', IT: 'ITALY', DE: 'GERMANY', AT: 'AUSTRIA', CH: 'SWITZERLAND', GB: 'UK', IE: 'IRELAND',
   NL: 'NETHERLANDS', BE: 'BELGIUM', DK: 'DENMARK', SE: 'SWEDEN', NO: 'NORWAY', FI: 'FINLAND', PL: 'POLAND', GR: 'GREECE',
-  RU: 'RUSSIA', JP: 'JAPAN', AU: 'AUSTRALIA', NZ: 'NEW ZEALAND' };
+  RU: 'RUSSIA', JP: 'JAPAN', AU: 'AUSTRALIA', NZ: 'NEW ZEALAND', CZ: 'CZECHIA', UA: 'UKRAINE' };
 function radioPlace(st, long) {
   if (!st) return '';
   const known = RADIO_CITY[st.name], country = RADIO_COUNTRY[st.cc] || st.cc || '';
@@ -93,7 +110,7 @@ function radioPlace(st, long) {
 // the memories: { FM1: [6 × station|null], FM2, FM3 }, the band and slot in use
 // 7.10.12: twelve memories a band (1–6, and 7–12 held), the last six empty to begin with
 const RADIO_SLOTS = 12, radioSlots = a => Array.from({ length: RADIO_SLOTS }, (_, i) => a[i] || null);
-let radioMem = { v: 2, even: true, band: 'FM1', slot: 1, FM1: radioSlots(RADIO_DEFAULTS), FM2: radioSlots(RADIO_FM2), FM3: radioSlots(RADIO_FM3), FM4: radioSlots(RADIO_FM4), FM5: radioSlots(RADIO_FM5), HIFI: radioSlots(RADIO_HIFI), AM: radioSlots(RADIO_AM),
+let radioMem = { v: 3, even: true, band: 'FM1', slot: 1, FM1: radioSlots(RADIO_DEFAULTS), FM2: radioSlots(RADIO_FM2), FM3: radioSlots(RADIO_FM3), FM4: radioSlots(RADIO_FM4), FM5: radioSlots(RADIO_FM5), HIFI: radioSlots(RADIO_HIFI), AM: radioSlots(RADIO_AM),
   LOCAL: radioSlots([]), localAt: null, lastBand: 'FM1', lastSlot: 1 };
 // 7.10.23: LOCAL, the stereo's LOC: the most heard stations of the weather's city, found again when the city changes or
 // they are a few days old. Not one of BAND's bands: LOC goes to it and back to the band before (lastBand, lastSlot),
@@ -103,7 +120,7 @@ const RADIO_LOCAL = 'LOCAL';
 // takes their place: Con Vos and Radio 10 answer only their own sites' players now, Mother Earth closed, Delta moved
 // to HLS, Blue and Continental are named otherwise in Radio Browser
 const RADIO_RETIRED = [
-  ['Con Vos', 'Con Vos', RADIO_FM2[0]], ['Delta', 'Delta 90.3', RADIO_FM2[3]], ['Blue', 'Blue 100.7', RADIO_FM2[4]],
+  ['Con Vos', 'Con Vos', RADIO_FM2_BEFORE[0]], ['Delta', 'Delta 90.3', RADIO_FM2_BEFORE[3]], ['Blue', 'Blue 100.7', RADIO_FM2_BEFORE[4]],
   ['Radio 10', 'Radio 10', RADIO_AM[1]], ['Continental', 'Radio Continental', RADIO_AM[2]],
   ['Mother Earth', 'Mother Earth Radio', RADIO_FM5[0]], ['ME Jazz', 'Mother Earth Jazz', RADIO_FM5[1]],
   ['ME Klassik', 'Mother Earth Klassik', RADIO_FM5[2]], ['ME Instrum.', 'Mother Earth Instrumental', RADIO_FM5[3]],
@@ -136,6 +153,15 @@ try {
   if (r && typeof r === 'object' && !(r.v >= 2)) {
     for (const [b, def] of [['FM2', RADIO_FM2], ['FM3', RADIO_FM3]]) radioMem[b] = radioMem[b].map((st, i) => st || (def[i] ? Object.assign({}, def[i]) : null));
     radioMem.v = 2;
+  }
+  // 7.10.50: FM2's world stations once, where Buenos Aires' were kept: the first eight places get them, and one kept
+  // there by hand moves to the first free place after them (as Deck 90 for Android's Bands.fm2Renew)
+  if (r && typeof r === 'object' && !(r.v >= 3)) {
+    const brought = new Set(RADIO_FM2_BEFORE.concat(RADIO_FM2).map(s => s.name + '|' + s.q));
+    const mine = radioMem.FM2.slice(0, RADIO_FM2.length).filter(s => s && !brought.has(s.name + '|' + (s.q || s.name)));
+    radioMem.FM2 = radioMem.FM2.map((s, i) => i < RADIO_FM2.length ? Object.assign({}, RADIO_FM2[i]) : s);
+    for (const s of mine) { const f = radioMem.FM2.findIndex((x, i) => i >= RADIO_FM2.length && !x); if (f < 0) break; radioMem.FM2[f] = s; }
+    radioMem.v = 3;
   }
 } catch (_) {}
 const saveRadio = () => store.write(RADIO_KEY, radioMem);
