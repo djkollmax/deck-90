@@ -1,5 +1,27 @@
 # Changelog
 
+## 7.10.51
+
+### Fixed
+- What a radio station sends between its songs is no longer a song (`radioNotSong` in core/radio.js): an ad's mark
+  ("AD 4", "STOP ADBREAK 1", Absolute Radio), its site ("Radio Swiss Jazz - www.radioswissjazz.ch"), a slogan under
+  its name ("Intense Radio - We love Dance", "80s80s Digital Web"), "you're listening to…" ("Du hörst HIT RADIO FFH").
+  They showed as the song, went to the history (58 rows in Damián's) and, the ones with an artist, to Last.fm and
+  ListenBrainz. A station playing an artist of its name stays a song (Kiss FM playing Kiss). The history drops the ones
+  it already had when it's read (electron/tracklog.js `notSong`); a station heard with no song, which Deck 90 writes
+  as its place and its name, stays.
+- A station keeps its own address, not where it sent Radio Browser's checker the day it checked (`url_resolved`):
+  that was one of StreamTheWorld's servers, which come and go (Aspen failed for days at 24503.live.streamtheworld.com),
+  or an address with that listener's token (80s80s' `?sABC=…`). `url_resolved` only for a playlist the player can't
+  open (.pls, .m3u). The addresses already kept become lasting ones when the memories are read, and when one plays
+  (`radioStable`: a StreamTheWorld server → its livestream-redirect; a streamabc.net address without its token).
+  Checked against Radio Browser: Aspen, 80s80s, Absolute Radio 80s, Rock & Pop, La 100, Metro, Vorterix, Radio
+  Paradise and Radio Swiss all answer with audio at the address kept.
+- MusicBrainz's "busy" (503), asked when Last.fm can't say which side of a radio's "A - B" is the artist, is asked
+  again 2 and 4 s later instead of leaving the song without its order.
+- The DT-90's, DC-90's and DM-90's quarter-second checks wait for the page to load: a slow start ran one before
+  loop.js and the names after it existed ("winShown is not defined", seen in the tests under load).
+
 ## 7.10.50
 
 ### Changed

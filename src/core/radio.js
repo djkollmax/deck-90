@@ -130,6 +130,16 @@ function radioRetired(st) {
   const r = RADIO_RETIRED.find(([name, q, now]) => st.name === name && (st.q || st.name) === q && !(st.url && st.url === now.url));
   return r ? Object.assign({}, r[2]) : null;
 }
+// 7.10.51: an address that lasts, for one kept from before (as electron/main.js radioStable): one of StreamTheWorld's
+// servers becomes the address that sends to one of them (they come and go: Aspen failed for days at 24503.live…), and
+// a streamabc.net address loses the listener's token (80s80s' ?sABC=…, refused once it's old)
+function radioStable(u) {
+  u = String(u || '');
+  const e = /^https?:\/\/\d+\.live\.streamtheworld\.com(?::\d+)?\/([A-Za-z0-9_]+?)(?:_SC)?(\.(?:aac|mp3))?(?:[?#].*)?$/i.exec(u);
+  if (e) return 'https://playerservices.streamtheworld.com/api/livestream-redirect/' + e[1] + (e[2] || '');
+  const a = /^(https?:\/\/[^/?#]*streamabc\.net\/[^?#]+)\?.*\bsABC=/i.exec(u);
+  return a ? a[1] : u;
+}
 const radioKeepBand = () => radioMem.band === RADIO_LOCAL ? radioMem.lastBand : radioMem.band;
 try {
   const r = store.read(RADIO_KEY);
@@ -147,6 +157,7 @@ try {
   // 7.10.39: the memories that came with Deck 90 and stopped working become their replacements, wherever they are
   // (one the person searched and kept, with another search, stays as it is)
   for (const b of [...RADIO_BANDS, RADIO_LOCAL]) radioMem[b] = radioMem[b].map(st => radioRetired(st) || st);
+  for (const b of [...RADIO_BANDS, RADIO_LOCAL]) for (const st of radioMem[b]) if (st && st.url && radioStable(st.url) !== st.url) st.url = radioStable(st.url);
   // 7.8: FM1-6 is Vorterix 92.1 instead of Los 40 (kept if it was stored there by hand)
   if (radioMem.FM1[5] && radioMem.FM1[5].name === 'Los 40' && radioMem.FM1[5].q === 'Los 40') radioMem.FM1[5] = Object.assign({}, RADIO_DEFAULTS[5]);
   // 7.8.4: FM2 and FM3 come filled; their empty memories take the new stations once (one stored by hand stays)
@@ -262,6 +273,26 @@ function radioCoverAsk() {
     if (c && c.data && radioMeta.id === id && radioMeta.title === said) { radioMeta.art = c; deck.emit('radio'); }
   }).catch(() => {});
 }
+// 7.10.51: what a station sends that isn't a song: its name (as before), an ad's mark ("AD 4", "STOP ADBREAK 1"), its
+// site ("Radio Swiss Jazz - www.radioswissjazz.ch"), its slogan under its name ("Intense Radio - We love Dance",
+// "80s80s Digital Web"), "you're listening to…" ("Du hörst HIT RADIO FFH"). They went to the history as songs, and
+// the ones with an artist to Last.fm and ListenBrainz
+const radioBare = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(radio|fm|am|the|la|el)\b/g, '').replace(/[^a-z0-9]/g, '');
+function radioNotSong(t, st) {
+  t = String(t || '').trim();
+  if (!t) return true;
+  const name = radioBare(st && st.name), bare = radioBare(t);
+  if (!bare || name && bare === name) return true;
+  if (/^(stop\s*)?ad\s*-?\s*break\b|^ads?\b\s*\d*\s*$|^advert|^commercials?\b|^(publicidad|tanda|comerciales)\b|^spot\s*\d*\s*$/i.test(t)) return true;
+  if (/^(du h(ö|oe|o)rst|you('| a)?re listening|now on air|est[aá]s escuchando|escuch[aá]s)\b/i.test(t)) return true;
+  const parts = t.split(/\s+[-–—|]\s+/);
+  const site = p => /^(https?:\/\/|www\.)\S+$/i.test(p) || /^[a-z0-9-]{2,}(\.[a-z0-9-]{2,})*\.(com|net|org|info|radio|live|online|stream|fm|de|ch|at|ar|uy|cl|mx|br|es|it|fr|nl|be|uk|co\.uk|us|ca|au)(\/\S*)?$/i.test(p);
+  if (parts.some(p => site(p.trim()))) return true;
+  // the station's name before the dash, said as a station ("Intense Radio", or its very name): Kiss FM playing Kiss stays
+  const head = parts[0].trim();
+  if (name.length >= 3 && (parts.length > 1 ? radioBare(head) === name && (/\b(radio|fm)\b/i.test(head) || head.toLowerCase() === String(st.name).trim().toLowerCase()) : bare.startsWith(name))) return true;
+  return false;
+}
 if (window.radio && window.radio.onMeta) window.radio.onMeta(m => {
   if (!m || String(m.id) !== String(radioTry)) return;           // an earlier station's
   if (m.codec) radioMeta.codec = m.codec;
@@ -272,7 +303,7 @@ if (window.radio && window.radio.onMeta) window.radio.onMeta(m => {
     // "Artist - Song" as the station writes it; an ad or the station's own name says nothing
     const t = m.title.trim(), st = radioNow;
     const was = radioMeta.title;
-    radioMeta.title = !t || (st && t.toLowerCase().replace(/\W/g, '') === st.name.toLowerCase().replace(/\W/g, '')) ? '' : t;
+    radioMeta.title = radioNotSong(t, st) ? '' : t;
     if (radioMeta.title) radioLog('song ' + (st ? st.name : '') + ': ' + radioMeta.title.slice(0, 120));
     if (radioMeta.title !== was) radioCoverAsk();
   }
@@ -317,7 +348,7 @@ async function radioTune(st, label, retry, again) {
       radioLog('playing ' + st.name + ' · ' + u.slice(0, 120));
       radioSession(st);
       radioAired = t; radioTuning = 0; radioRetries = 0; radioTrouble = '';
-      if (st.url !== u || !st.hq) { st.url = u; st.hq = 1; saveRadio(); }   // 7.10.7: the address that played, checked
+      if (st.url !== radioStable(u) || !st.hq) { st.url = radioStable(u); st.hq = 1; saveRadio(); }   // 7.10.7: the address that played, checked
       deck.emit('radio-on-air');                                  // (the meters follow it through the PC's sound)
       deck.emit('radio'); return;
     } catch (err) {

@@ -2,6 +2,7 @@
 //   /tone.mp3  the tone, as a plain file
 //   /s         an ICY stream of the tone in a loop (its first 4 s at once), a song title every 8 KiB, changing every 3 s, icy-br 128
 //   /nobr      the same stream without icy-br (the program measures the rate itself)
+//   /ads       the same stream whose titles are mostly ads and slogans, changing every second (7.10.51)
 //   /hls/live.m3u8  an HLS station (7.10.39): a live list of 2-second pieces of a tone
 //   /gone      404: a station that's gone
 //   /ogg       an Ogg FLAC stream with no ICY titles, each song a new stream in it whose comments name it (7.10.28)
@@ -19,6 +20,8 @@ export const TONE = fs.readFileSync(path.join(here, '..', 'fixtures', 'tone.mp3'
 export const SONGS = ['Los Pericos - Párrafo', 'Soda Stereo - De Música Ligera', 'Charly García - Demoliendo Hoteles'];
 export const OGG = fs.readFileSync(path.join(here, '..', 'fixtures', 'chained-flac.ogg'));   // "Banda Inventada - Tema 1", then "Tema 2"
 export const PLAIN_OGG = fs.readFileSync(path.join(here, '..', 'fixtures', 'plain-flac.ogg'));
+// 7.10.51: what Test FM sends between its songs: none of it is a song
+export const ADS = ['STOP ADBREAK 1', 'AD 4', 'Radio Test FM - www.testfm.com.ar', 'www.testfm.com.ar', 'Test FM Radio - Siempre con vos', 'Du hörst Test FM', 'Test FM Digital Web', SONGS[0]];
 export const RP_SONG = { artist: 'Grupo Imaginario', title: 'Canción del Paraíso' };
 // 7.10.39: an HLS station: three pieces of 2 s of a tone (AAC in MPEG-TS), served as a live list that moves on
 const HLS = [0, 1, 2].map(i => fs.readFileSync(path.join(here, '..', 'fixtures', 'hls', 'seg' + i + '.ts')));
@@ -91,7 +94,8 @@ export function startStation() {
         res.write(TONE.subarray(pos, pos + take)); pos = (pos + take) % TONE.length; n -= take; since += take;
         if (icy && since === metaint) {
           since = 0;
-          const m = Buffer.from("StreamTitle='" + SONGS[Math.floor((Date.now() - t0) / 3000) % SONGS.length] + "';", 'utf8');
+          const said = req.url.startsWith('/ads') ? ADS[Math.floor((Date.now() - t0) / 1000) % ADS.length] : SONGS[Math.floor((Date.now() - t0) / 3000) % SONGS.length];
+          const m = Buffer.from("StreamTitle='" + said + "';", 'utf8');
           const b = Buffer.alloc(1 + Math.ceil(m.length / 16) * 16); b[0] = Math.ceil(m.length / 16); m.copy(b, 1); res.write(b);
         }
       }

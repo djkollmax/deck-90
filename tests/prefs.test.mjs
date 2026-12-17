@@ -13,6 +13,21 @@ const reload = async () => {
 before(async () => { d = await launch(); });
 after(async () => { await d?.close(); });
 
+// 7.10.51: addresses that expire, kept by an earlier Deck 90 (Aspen failed for days at one of StreamTheWorld's servers,
+// 80s80s at an address with an old token): after a restart they are the station's lasting ones; the others as they were
+test('a memory kept with an address that expires comes back with the station\'s lasting one', async () => {
+  await d.win.evaluate(() => {
+    radioMem.FM4[0] = { name: 'Aspen', freq: '102.3', q: 'Aspen', cc: 'AR', url: 'http://24503.live.streamtheworld.com/ASPENAAC.aac', codec: 'AAC', kbps: 64, hq: 1 };
+    radioMem.FM4[1] = { name: '80s80s', freq: '', q: '80s80s', cc: 'DE', url: 'http://regiocast.streamabc.net/regc-80s80smweb2517500-mp3-192-1672667?sABC=6nr755q7%230%23&amsparams=playerid:', codec: 'MP3', kbps: 192, hq: 1 };
+    radioMem.FM4[2] = { name: 'Swiss Jazz', freq: '', q: 'Swiss Jazz', cc: 'CH', url: 'http://stream.srg-ssr.ch/m/rsj/aacp_96', codec: 'AAC', kbps: 96, hq: 1 };
+    saveRadio();
+  });
+  await reload();
+  assert.deepEqual(await d.win.evaluate(() => radioMem.FM4.slice(0, 3).map(s => s.url)), ['https://playerservices.streamtheworld.com/api/livestream-redirect/ASPENAAC.aac',
+    'http://regiocast.streamabc.net/regc-80s80smweb2517500-mp3-192-1672667', 'http://stream.srg-ssr.ch/m/rsj/aacp_96']);
+  await d.win.evaluate(() => { for (let i = 0; i < 3; i++) radioMem.FM4[i] = RADIO_FM4[i] ? Object.assign({}, RADIO_FM4[i]) : null; saveRadio(); });
+});
+
 test('the tuner, the CD, the stereo and the radio memories come back after a restart', async () => {
   await d.win.evaluate(() => cdUnitKey('power')); await d.wait(800);   // (a key on a unit that's off only wakes it)
   await d.win.evaluate(() => {

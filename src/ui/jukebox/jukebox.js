@@ -713,7 +713,7 @@ function jbSync() {
   jbShownKey = key; jb.setNow(r);
 }
 // 7.10.46: not while the window is in the tray or minimized (nothing is seen; it syncs within a moment of showing)
-setInterval(() => { if (jb && jbShown() && winShown) jbSync(); }, 250);
+setInterval(() => { if (document.readyState !== 'loading' && jb && jbShown() && winShown) jbSync(); }, 250);   // 7.10.51: not while the page loads (winShown, chassis… come later)
 deck.on('music', () => { if (!jb) return; jbSync(); if (jbView.kind === 'list') jbView.items = musicQueue.map(s => Object.assign({ kind: 'song' }, s)); jbRenderList(); });
 // the radio or the CD take the sound: the music pauses where it was (PLAY goes on)
 radioAudio.addEventListener('playing', () => musicPauseHere());

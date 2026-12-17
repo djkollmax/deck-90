@@ -108,7 +108,7 @@ function cdUnitSync() {
   cdUnit.setTrack(r);
 }
 // 7.10.46: not while the window is in the tray or minimized (nothing is seen; it syncs within a moment of showing)
-setInterval(() => { if (cdUnit && cdUnitShown() && winShown) cdUnitSync(); }, 250);
+setInterval(() => { if (document.readyState !== 'loading' && cdUnit && cdUnitShown() && winShown) cdUnitSync(); }, 250);   // 7.10.51: not while the page loads (winShown, chassis… come later)
 
 // every frame from the loop: the L/R bars on the sound Deck 90 hears
 function cdUnitFeed(now) {

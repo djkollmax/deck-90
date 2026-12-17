@@ -1,5 +1,18 @@
 # Novedades
 
+## 7.10.51 — 2026-12-17
+
+### Arreglos
+- **Las publicidades y los avisos de las radios ya no cuentan como temas.** Lo que algunas radios mandan entre tema y
+  tema ("AD 4", "STOP ADBREAK", su página "www.radioswissjazz.ch", "Intense Radio - We love Dance", "Du hörst HIT
+  RADIO FFH") aparecía como si fuera la canción, quedaba en el historial y, a veces, se anotaba en Last.fm y
+  ListenBrainz. Ahora no aparece, y los que ya estaban en el historial se borran solos (las radios que escuchaste sin
+  tema quedan, como siempre).
+- **Radios que dejaban de andar a los días** (Aspen, 80s80s y otras): Deck 90 guardaba una dirección de paso de la
+  radio, que vence. Ahora guarda la de siempre, y las memorias que ya tenías se arreglan solas al abrir el programa.
+- Cuando Last.fm no puede decir cuál es el artista y cuál el tema de lo que pasa la radio, se pregunta a MusicBrainz
+  de nuevo si está ocupado, en vez de dejarlo sin ordenar.
+
 ## 7.10.50 — 2026-12-12
 
 ### Cambios

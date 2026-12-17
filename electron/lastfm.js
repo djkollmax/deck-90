@@ -27,7 +27,14 @@ function createLastfm({ net, dir, log, open, seal, agent = 'Deck90 ( https://git
   // again for a day, and MusicBrainz (free, no account; one question a second) says which way round instead: how many
   // recordings it has of A as the artist and B the song, and the other way; on Last.fm's scale (× 100) for the page
   let proUntil = 0;
+  // 7.10.51: "busy" (503, its limit for everyone at once) asked again 2 and 4 s later (some songs went without their order)
   async function mbCount(artist, title) {
+    for (let i = 0; ; i++) {
+      try { return await mbAsk(artist, title); }
+      catch (e) { if (i >= 2 || !/busy|HTTP 503/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+    }
+  }
+  async function mbAsk(artist, title) {
     const clean = t => String(t).replace(/["\\]/g, ' ').trim();
     const q = new URLSearchParams({ query: 'artist:"' + clean(artist) + '" AND recording:"' + clean(title) + '"', limit: '1', fmt: 'json' });
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);

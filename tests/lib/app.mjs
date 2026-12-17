@@ -35,9 +35,11 @@ export const disc = (n, len, extra = {}) => ({
   leadout: 150 + n * 13600, ...extra,
 });
 
-export async function launch({ station, size, drive, names, welcome = false, toasts = false } = {}) {
+// files: { 'history.json': [...] }, written to the fresh profile before the program starts (7.10.51)
+export async function launch({ station, size, drive, names, welcome = false, toasts = false, files = {} } = {}) {
   const { _electron } = await playwright();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'deck90-test-'));
+  for (const [name, data] of Object.entries(files)) fs.writeFileSync(path.join(profile, name), typeof data === 'string' ? data : JSON.stringify(data));
   const app = await _electron.launch({ executablePath: electronPath(), args: ['--no-sandbox', '--user-data-dir=' + profile, ROOT] });
   const base = station ? station.base : 'http://127.0.0.1:9';
   // the main process: no network, and the pretend drive
@@ -133,6 +135,8 @@ export async function launch({ station, size, drive, names, welcome = false, toa
     drive: patch => app.evaluate((_, p) => Object.assign(global.drive, p), patch),
     toasts: () => noted.splice(0),
     errors: () => errs.filter(e => !NOISE.test(e)),
+    /** a file of the program's data folder (media.log, history.json…), '' when there's none */
+    file: name => { try { return fs.readFileSync(path.join(profile, name), 'utf8'); } catch (_) { return ''; } },
     wait: ms => win.waitForTimeout(ms),
     /** clicks the middle of what the selector finds, as a person would */
     click: async (sel, wait = 700) => { const b = await win.locator(sel).boundingBox(); await win.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await win.waitForTimeout(wait); },

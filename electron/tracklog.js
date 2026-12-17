@@ -26,6 +26,21 @@ function clean(e) {
   return out;
 }
 
+// 7.10.51: what radio stations sent between songs and Deck 90 kept as songs before (core/radio.js radioNotSong):
+// ads' marks ("AD 7", "STOP ADBREAK 2"), the station's site ("www.radioswissjazz.ch"), "you're listening to…", a line
+// with no artist that starts with the station's name ("80s80s Digital Web"). Left out when the history is read.
+// (A station heard with no song is kept as Deck 90 writes it: its place as the artist, its name as the title)
+const bare = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(radio|fm|am|the|la|el)\b/g, '').replace(/[^a-z0-9]/g, '');
+const site = p => /^(https?:\/\/|www\.)\S+$/i.test(p) || /^[a-z0-9-]{2,}(\.[a-z0-9-]{2,})*\.(com|net|org|info|radio|live|online|stream|fm|de|ch|at|ar|uy|cl|mx|br|es|it|fr|nl|be|uk|co\.uk|us|ca|au)(\/\S*)?$/i.test(p);
+function notSong(e) {
+  if (!/^Deck 90 · Radio/.test(e.app || '')) return false;
+  const t = String(e.title || '').trim(), a = String(e.artist || '').trim(), st = bare(e.album);
+  if (/^(stop\s*)?ad\s*-?\s*break\b|^ads?\b\s*\d*\s*$|^advert|^commercials?\b|^(publicidad|tanda|comerciales)\b|^spot\s*\d*\s*$/i.test(t)) return true;
+  if (/^(du h(ö|oe|o)rst|you('| a)?re listening|now on air|est[aá]s escuchando|escuch[aá]s)\b/i.test(t)) return true;
+  if (site(t) || site(a)) return true;
+  return !a && st.length >= 3 && bare(t).startsWith(st);
+}
+
 function createTrackLog({ dir, log, delayMs = 30000 }) {
   const FILE = path.join(dir, 'history.json');
   let list = null, pend = [], timer = null, dirty = false;
@@ -39,7 +54,11 @@ function createTrackLog({ dir, log, delayMs = 30000 }) {
   // over it then; what arrives meanwhile waits and is added once it can be read
   function load() {
     if (list) return list;
-    try { const a = JSON.parse(fs.readFileSync(FILE, 'utf8')); list = Array.isArray(a) ? a.map(clean).filter(Boolean) : []; }
+    try {
+      const a = JSON.parse(fs.readFileSync(FILE, 'utf8')); list = Array.isArray(a) ? a.map(clean).filter(Boolean) : [];
+      const n = list.length; list = list.filter(e => !notSong(e));
+      if (list.length < n) { log('history: ' + (n - list.length) + ' radio ads and slogans taken out'); dirty = true; schedule(); }
+    }
     catch (e) {
       if (e && e.code === 'ENOENT') list = [];
       else if (e instanceof SyntaxError) {             // damaged: keep it aside instead of overwriting it
@@ -81,4 +100,4 @@ function createTrackLog({ dir, log, delayMs = 30000 }) {
   };
 }
 
-module.exports = { createTrackLog, clean };
+module.exports = { createTrackLog, clean, notSong };

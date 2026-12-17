@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch } from './lib/app.mjs';
-import { startStation, SONGS } from './lib/station.mjs';
+import { startStation, SONGS, ADS } from './lib/station.mjs';
 
 let station, d;
 const until = async (f, ms, what) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise(r => setTimeout(r, 250))) { const v = await f(); if (v) return v; } assert.fail('waited ' + ms + ' ms for ' + what); };
@@ -394,3 +394,19 @@ test('G keeps the song playing on the radio; L, then GUARDADOS, lists it with it
   await d.win.keyboard.press('Escape'); await d.wait(300);
   assert.deepEqual(d.errors(), []);
 });
+
+// 7.10.51: Damián's history had "AD 7", "STOP ADBREAK 2" and "www.radioswissjazz.ch" by Radio Swiss Jazz as songs (the
+// last ones scrobbled too): what a station sends between songs isn't a song, in the tuner, the history or Last.fm
+test('ads, the station\'s site and its slogans are not songs: only the song reaches the tuner and the history', async () => {
+  await d.win.evaluate(base => { radioMem.FM1[4] = { name: 'Test FM', freq: '99.1', q: 'Test FM', cc: 'AR', url: base + '/ads', hq: 1 }; radioMem.band = 'FM1'; tunerKey('m5'); }, station.base);
+  await until(() => d.win.evaluate(() => radioPlaying() && radioNow.url.endsWith('/ads')), 15000, 'the station with ads');
+  const seen = new Set();
+  for (const t0 = Date.now(); Date.now() - t0 < 12000; await d.wait(200)) seen.add(await d.win.evaluate(() => radioSong()));
+  assert.ok(seen.has(SONGS[0]), [...seen].join(' | '));
+  for (const s of seen) assert.ok(s === '' || s === SONGS[0], 'not a song: ' + s);
+  assert.ok(ADS.length > 2);
+  const shown = (await tunerShows()).name;
+  for (const ad of ADS.slice(0, -1)) assert.ok(!shown.includes(ad), shown);
+  assert.deepEqual(d.errors(), []);
+});
+

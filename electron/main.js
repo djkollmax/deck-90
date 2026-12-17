@@ -686,9 +686,24 @@ const radioCodec = r => {
   const c = String(r.codec || '').slice(0, 12), u = String(r.url_resolved || r.url || '');
   return /^(OGG|UNKNOWN|)$/i.test(c) && (/[./-]flac(\?|\/?$)/i.test(u) || /\bflac\b/i.test(String(r.name || ''))) ? 'FLAC' : c;
 };
+// 7.10.51: the address kept is the station's own: Radio Browser's url_resolved is where the station sent its checker on
+// the day it checked, one of StreamTheWorld's servers (they come and go: Aspen failed for days at 24503.live…) or an
+// address with that listener's token (80s80s' ?sABC=…). url_resolved only for a playlist the player can't open (.pls,
+// .m3u), the stream inside it, made lasting as the page does (core/radio.js radioStable)
+const radioStable = u => {
+  const e = /^https?:\/\/\d+\.live\.streamtheworld\.com(?::\d+)?\/([A-Za-z0-9_]+?)(?:_SC)?(\.(?:aac|mp3))?(?:[?#].*)?$/i.exec(u);
+  if (e) return 'https://playerservices.streamtheworld.com/api/livestream-redirect/' + e[1] + (e[2] || '');
+  const a = /^(https?:\/\/[^/?#]*streamabc\.net\/[^?#]+)\?.*\bsABC=/i.exec(u);
+  return a ? a[1] : u;
+};
+const radioAddr = r => {
+  const u = String(r.url || ''), res = String(r.url_resolved || '');
+  const list = /\.(pls|m3u|asx|xspf)(\?|$)/i.test(u) && !/\.m3u8(\?|$)/i.test(u);
+  return radioStable(!u || list && res ? res : u);
+};
 const radioList = list => (Array.isArray(list) ? list : []).filter(r => r && !radioUnplayable(r)).map(r => ({
   name: String(r.name || '').trim().slice(0, 80),
-  url: String(r.url_resolved || r.url || ''),
+  url: radioAddr(r),
   codec: radioCodec(r), bitrate: num(r.bitrate) || 0,
   cc: /^[A-Z]{2}$/.test(r.countrycode || '') ? r.countrycode : '', place: String(r.state || '').trim().slice(0, 40),   // 7.10.10
   clicks: num(r.clickcount) || 0, hls: Number(r.hls) === 1 ? 1 : 0,
